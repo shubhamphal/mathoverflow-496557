@@ -1,0 +1,164 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Ultraproduct Clopenness and the Second-Order Quantifier-Alternation Hierarchy (MathOverflow 496557)"
+  description: >-
+    Self-contained Lean 4 resolution in ZFC of both open questions posed by Noah
+    Schweber in MathOverflow question 496557 (asked June 22, 2025; edited August
+    21, 2025), together with the companion 18-page AMS LaTeX paper in
+    paper/mathoverflow_496557.tex. Over five Mathlib imports, proves that for
+    every first-order language L and every n in N, there exists a single
+    countable sequence of nonempty L-structures rendering every sentence in the
+    Boolean closure of generalized Sigma^1_n simultaneously L-clopen on the
+    Stone-Cech compactification Ultrafilter N and nonprincipally L-clopen on the
+    nonprincipal remainder, while a strict prenex positive-arity pure-equality
+    Sigma^1_{n+1} sentence has closed non-open (non-clopen) truth sets on both
+    spaces and a strict prenex positive-arity pure-equality Pi^1_{n+1} sentence
+    has open non-closed (non-clopen) truth sets on both spaces. Also separates
+    Ultrafilter N from its nonprincipal remainder at every positive level across
+    all languages, establishes the three baseline cases (first-order Los
+    clopenness, one-element collapse, and well-ordering on finite linear orders),
+    and proves the complete factor-cardinality phase transition: finite factors
+    separate n = 0 and collapse to full second-order Los transfer at n = 1,
+    countable factors separate n = 1 and collapse to full second-order Los
+    transfer at n = 2, and pure-set sequences with factor sizes at most
+    2^{aleph_0} collapse on the nonprincipal remainder at n = 1.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.LO", "math.GN"]
+  msc2020: ["03C20", "03B16", "03E10", "54D35", "03C55"]
+
+sources:
+  - title: "Ultraproduct Clopenness and the Second-Order Quantifier-Alternation Hierarchy"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_496557.tex"
+    relationship: "other"
+    note: "Original affirmative ZFC resolution of both questions of MathOverflow question 496557 via alternating monadic compilation over pairing, internal Tarski satisfaction tables, rank-preserving higher-arity Skolem merge, and cofinality stabilization below (2^{aleph_0})^+, together with all-level separation of principal and nonprincipal clopenness and exact factor-cardinality phase transitions; formalized in Mathoverflow496557.lean with AMS paper paper/mathoverflow_496557.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Which sets of sentences can be \"continuously\" decided in an ultraproduct?"
+    authors:
+      - "Noah Schweber"
+    type: "website"
+    location: "https://mathoverflow.net/questions/496557"
+    relationship: "background"
+    note: "Source MathOverflow question 496557 (asked June 22, 2025; edited August 21, 2025), asking whether for every n there exists a sequence of structures for which every Sigma^1_n sentence of full second-order logic is L-clopen on beta N while some Sigma^1_{n+1} sentence is not, and whether the same holds on the nonprincipal remainder beta N \ N."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete proof in ZFC over five Mathlib imports of all eleven exported
+    theorems: (1) firstOrder_isLClopen; (2) subsingleton_isLClopen;
+    (3) finiteLinearOrder_wellOrder_separation;
+    (4) mathoverflow_496557_simultaneous_every_language;
+    (5) mathoverflow_496557; (6) mathoverflow_496557_nonprincipal;
+    (7) principal_vs_nonprincipal_all_levels; (8) countable_witness_rank_one;
+    (9) finite_factors_collapse; (10) countable_factors_collapse; and
+    (11) continuum_pure_set_collapse_nonprincipal.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 2 hours end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from MathOverflow question 496557 (June 22, 2025); formalized directly over five Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the ZFC proof and factor-cardinality phase-transition theorems, formalized Mathoverflow496557.lean, and prepared paper/mathoverflow_496557.tex."
+
+fidelity:
+  divergences: >-
+    None. SOFormula, RelEnv, SOFormula.Realize, and SOSentence.Realize formalize
+    full finitary second-order logic over arbitrary FirstOrder.Language with
+    standard Henkin-free semantics (relation variables of all finite arities
+    ranging over full power sets); SOFormula.IsSigma1 and SOFormula.IsPi1
+    formalize the strict prenex Sigma^1_n and Pi^1_n hierarchy (while
+    IsBoolGenSigma1 covers Boolean combinations of generalized Sigma^1_n with
+    interleaved first-order quantifiers); IsLClopen and IsLClopenNonprincipal
+    formalize clopenness of the Filter.Product ultraproduct truth sets in
+    Ultrafilter N and its nonprincipal subspace NonprincipalUltrafilter; and
+    every sequence has nonempty factors and requires only ZFC (no continuum
+    hypothesis or large-cardinal assumptions).
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel, leanchecker, and comparator across all eleven exported theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, strictly standard axioms propext, Classical.choice, and Quot.sound), verbatim fidelity check against MathOverflow question 496557, and programmatic declaration-level alignment check against paper/mathoverflow_496557.tex."
+
+alignment:
+  namespace: "Mathoverflow496557"
+  statements:
+    - source: "Theorem 1.1 (paper/mathoverflow_496557.tex); uniform simultaneous separation across all languages and levels"
+      lean: "Mathoverflow496557.mathoverflow_496557_simultaneous_every_language"
+      module: "Mathoverflow496557"
+      status: "proved"
+      note: "Constructs for every first-order language L and every n in N a sequence of nonempty L-structures on which all IsBoolGenSigma1 n sentences are clopen on both Ultrafilter N and NonprincipalUltrafilter, while strict prenex positive-arity pure-equality Sigma^1_{n+1} and Pi^1_{n+1} sentences have closed non-open and open non-closed truth sets on both spaces."
+    - source: "Corollary 1.2 (paper/mathoverflow_496557.tex); affirmative resolution of MathOverflow question 496557 on beta N"
+      lean: "Mathoverflow496557.mathoverflow_496557"
+      module: "Mathoverflow496557"
+      status: "proved"
+      note: "Proves that for every n in N there exist L and nonempty A : N -> Type for which every Sigma^1_n sentence is L-clopen and some Sigma^1_{n+1} sentence is not L-clopen."
+    - source: "Corollary 1.2 (paper/mathoverflow_496557.tex); affirmative resolution of MathOverflow question 496557 on beta N \ N"
+      lean: "Mathoverflow496557.mathoverflow_496557_nonprincipal"
+      module: "Mathoverflow496557"
+      status: "proved"
+      note: "Proves that for every n in N there exist L and nonempty A : N -> Type for which every Sigma^1_n sentence is nonprincipally L-clopen and some Sigma^1_{n+1} sentence is not nonprincipally L-clopen."
+    - source: "Theorem 1.3 (paper/mathoverflow_496557.tex); all-level separation of beta N and beta N \ N"
+      lean: "Mathoverflow496557.principal_vs_nonprincipal_all_levels"
+      module: "Mathoverflow496557"
+      status: "proved"
+      note: "Separates IsBoolGenSigma1 n from Sigma^1_{n+1} on Ultrafilter N while making every full second-order sentence clopen on NonprincipalUltrafilter, for every L and n."
+    - source: "Theorem 1.4 (paper/mathoverflow_496557.tex); countable witness at rank 1 on beta N"
+      lean: "Mathoverflow496557.countable_witness_rank_one"
+      module: "Mathoverflow496557"
+      status: "proved"
+      note: "Constructs for every L a sequence of nonempty countable L-structures making all IsBoolGenSigma1 1 sentences L-clopen on Ultrafilter N while separating strict prenex positive-arity pure-equality Sigma^1_2 and Pi^1_2 sentences."
+    - source: "Theorem 1.5 (paper/mathoverflow_496557.tex); finite-factor collapse on beta N"
+      lean: "Mathoverflow496557.finite_factors_collapse"
+      module: "Mathoverflow496557"
+      status: "proved"
+      note: "Four-way equivalence for nonempty finite L-structures between Sigma^1_1 L-clopenness, eventual uniform bound on Nat.card (A i), full second-order Los transfer, and full second-order L-clopenness."
+    - source: "Theorem 1.6 (paper/mathoverflow_496557.tex); countable-factor collapse on beta N"
+      lean: "Mathoverflow496557.countable_factors_collapse"
+      module: "Mathoverflow496557"
+      status: "proved"
+      note: "Four-way equivalence for nonempty countable L-structures between Sigma^1_2 L-clopenness, finiteness of infinite factors plus eventual bound on Nat.card (A i), full second-order Los transfer, and full second-order L-clopenness."
+    - source: "Theorem 1.7 (paper/mathoverflow_496557.tex); unconditional continuum pure-set collapse on beta N \ N"
+      lean: "Mathoverflow496557.continuum_pure_set_collapse_nonprincipal"
+      module: "Mathoverflow496557"
+      status: "proved"
+      note: "Proves in ZFC (without CH) that for nonempty empty-language structures with Cardinal.mk (A i) <= 2^{aleph_0}, Sigma^1_1 nonprincipal L-clopenness implies full second-order nonprincipal L-clopenness."
+    - source: "Theorem 2.1 (paper/mathoverflow_496557.tex); first-order Los clopenness"
+      lean: "Mathoverflow496557.firstOrder_isLClopen"
+      module: "Mathoverflow496557"
+      status: "proved"
+      note: "Establishes Los's theorem and clopenness on both Ultrafilter N and NonprincipalUltrafilter for every Sigma^1_0 sentence and every sequence of nonempty L-structures."
+    - source: "Proposition 2.2 (paper/mathoverflow_496557.tex); subsingleton collapse"
+      lean: "Mathoverflow496557.subsingleton_isLClopen"
+      module: "Mathoverflow496557"
+      status: "proved"
+      note: "Proves full second-order Los transfer and clopenness on both spaces for every sequence of nonempty subsingleton L-structures."
+    - source: "Proposition 2.3 (paper/mathoverflow_496557.tex); finite linear orders and well-ordering"
+      lean: "Mathoverflow496557.finiteLinearOrder_wellOrder_separation"
+      module: "Mathoverflow496557"
+      status: "proved"
+      note: "Shows that on finite strict linear orders A i = Fin (i + 1), the strict prenex positive-arity Pi^1_1 well-ordering sentence is nonprincipally L-clopen but not L-clopen on Ultrafilter N."
