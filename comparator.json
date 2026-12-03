@@ -1,0 +1,23 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow496557.firstOrder_isLClopen",
+    "Mathoverflow496557.subsingleton_isLClopen",
+    "Mathoverflow496557.finiteLinearOrder_wellOrder_separation",
+    "Mathoverflow496557.mathoverflow_496557_simultaneous_every_language",
+    "Mathoverflow496557.mathoverflow_496557",
+    "Mathoverflow496557.mathoverflow_496557_nonprincipal",
+    "Mathoverflow496557.principal_vs_nonprincipal_all_levels",
+    "Mathoverflow496557.countable_witness_rank_one",
+    "Mathoverflow496557.finite_factors_collapse",
+    "Mathoverflow496557.countable_factors_collapse",
+    "Mathoverflow496557.continuum_pure_set_collapse_nonprincipal"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

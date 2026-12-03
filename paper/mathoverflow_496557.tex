@@ -1,0 +1,1646 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\fA}{\mathfrak{A}}
+\newcommand{\fB}{\mathfrak{B}}
+\newcommand{\fL}{\mathfrak{L}}
+\newcommand{\fc}{\mathfrak{c}}
+\newcommand{\rmpt}{\mathrm{pt}}
+\newcommand{\leandecl}[2]{{\def\_{\textunderscore\allowbreak}\texttt{#1}} (\texttt{\#L#2})}
+\newcommand{\leanid}[1]{{\def\_{\textunderscore\allowbreak}\texttt{#1}}}
+
+\title[Ultraproduct Clopenness and the Second-Order Hierarchy]{Ultraproduct Clopenness and the Second-Order Quantifier-Alternation Hierarchy}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 03C20, 03B15; Secondary 03E10, 54D35, 03C55}
+\keywords{Ultraproduct, Stone--Cech compactification, second-order logic, quantifier-alternation hierarchy, Tarski truth definition, cardinal reflection, Los theorem}
+
+\begin{document}
+
+\begin{abstract}
+Given a countable sequence $\fA = (A_i)_{i \in \N}$ of nonempty structures in a
+first-order language $L$, call a sentence $\varphi$ of full finitary second-order
+logic \emph{$\fL$-clopen} with respect to $\fA$ if its ultraproduct truth set
+$\{u \in \beta\N : \prod_u A_i \models \varphi\}$ is clopen in the
+Stone--\v{C}ech compactification $\beta\N$, and \emph{nonprincipally $\fL$-clopen}
+if $\{u \in \beta\N \setminus \N : \prod_u A_i \models \varphi\}$ is clopen in
+the Stone--\v{C}ech remainder $\beta\N \setminus \N$. Answering both open
+questions posed by Noah Schweber on MathOverflow (Question~496557, June~2025), we
+prove in $\mathrm{ZFC}$ that for every $n \in \N$ and every first-order language
+$L$, there exists a single sequence $\fB = (B_i)_{i \in \N}$ of nonempty
+$L$-structures such that every sentence in the Boolean closure of generalized
+$\Sigma^1_n$ (allowing arbitrary relation arities and interleaved first-order
+quantifiers) is simultaneously $\fL$-clopen on $\beta\N$ and nonprincipally
+$\fL$-clopen on $\beta\N \setminus \N$, whereas there exist a strict prenex
+positive-arity pure-equality $\Sigma^1_{n+1}$ sentence whose truth sets on
+$\beta\N$ and $\beta\N \setminus \N$ are closed and not open (hence not clopen)
+and a strict prenex positive-arity pure-equality $\Pi^1_{n+1}$ sentence whose
+truth sets on both spaces are open and not closed. We also separate $\beta\N$
+from $\beta\N \setminus \N$ at every level $n + 1 \ge 1$ in every language, and
+establish a sharp factor-cardinality phase transition: on $\beta\N$, finite
+factors suffice at $n = 0$ and collapse to full second-order {\L}o\'s transfer at
+$n = 1$, while countable factors suffice at $n = 1$ and collapse to full
+second-order {\L}o\'s transfer at $n = 2$, so every level $n \ge 2$ requires
+infinitely many uncountable factors; on $\beta\N \setminus \N$, pure-set
+sequences with factor sizes at most $2^{\aleph_0}$ already collapse at $n = 1$.
+All definitions, theorems, and proofs are formalized in Lean~4 with Mathlib from
+the standard kernel axioms alone.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The problem and main results}\label{subsec:problem}
+Let $L$ be a first-order language, let $\fA = (A_i)_{i \in \N}$ be a sequence of
+nonempty $L$-structures indexed by $\N = \{0, 1, 2, \dots\}$, and let $\beta\N$
+denote the Stone--\v{C}ech compactification of the discrete space $\N$, realized
+as the space of ultrafilters on $\N$ with basic clopen sets
+$\widehat{S} = \{u \in \beta\N : S \in u\}$ for $S \subseteq \N$ (see Hindman
+and Strauss~\cite{HindmanStrauss2012}). Writing $\prod_u A_i$ for the
+ultraproduct of $\fA$ modulo $u \in \beta\N$, each sentence $\varphi$ in any
+abstract logic $\fL$ expanding first-order logic determines two truth sets,
+\[
+  T_{\fA}(\varphi) = \Bigl\{u \in \beta\N : \prod_u A_i \models \varphi\Bigr\}
+  \qquad\text{and}\qquad
+  T^*_{\fA}(\varphi) =
+    \Bigl\{u \in \beta\N \setminus \N : \prod_u A_i \models \varphi\Bigr\},
+\]
+where $\beta\N \setminus \N$ is the closed subspace of nonprincipal ultrafilters
+on $\N$ with the subspace topology induced from $\beta\N$. Following Noah
+Schweber~\cite{Schweber2025}, call $\varphi$ \emph{$\fL$-clopen} with respect to
+$\fA$ if $T_{\fA}(\varphi)$ is clopen in $\beta\N$, and \emph{nonprincipally
+$\fL$-clopen} with respect to $\fA$ if $T^*_{\fA}(\varphi)$ is clopen in
+$\beta\N \setminus \N$. Because $\beta\N$ is compact Hausdorff with clopen base
+$\{\widehat{S} : S \subseteq \N\}$, a sentence $\varphi$ is $\fL$-clopen with
+respect to $\fA$ if and only if $T_{\fA}(\varphi) = \widehat{S}$ for a single
+subset $S \subseteq \N$ (necessarily $S = \{i \in \N : A_i \models \varphi\}$,
+since the principal ultrafilter $\mathrm{pure}(i)$ satisfies
+$\prod_{\mathrm{pure}(i)} A_j \cong A_i$), and $\varphi$ is nonprincipally
+$\fL$-clopen if and only if
+$T^*_{\fA}(\varphi) = \widehat{S} \cap (\beta\N \setminus \N)$ for some
+$S \subseteq \N$ (unique modulo finite sets). Equivalently, the truth value of
+$\varphi$ in $\prod_u A_i$ varies continuously with $u \in \beta\N$ (or
+$u \in \beta\N \setminus \N$) into the discrete two-point space.
+
+By {\L}o\'s's theorem~\cite{Los1955} (see also Frayne, Morel, and
+Scott~\cite{FrayneMorelScott1962} and Chang and
+Keisler~\cite[Theorem~4.1.9]{ChangKeisler1990}), every first-order sentence
+$\varphi$ satisfies $T_{\fA}(\varphi) = \widehat{\{i : A_i \models \varphi\}}$
+and is therefore $\fL$-clopen with respect to every sequence $\fA$. At the
+opposite extreme, if every $A_i$ is a one-element $L$-structure, then every
+$\prod_u A_i$ is also a one-element structure and every sentence of full
+second-order logic is $\fL$-clopen with respect to $\fA$. By contrast, for the
+finite strict linear orders $A_i = (\{0, \dots, i\}, <)$, the $\Pi^1_1$
+well-ordering sentence holds in $\prod_u A_i$ if and only if $u$ is principal:
+its truth set on $\beta\N$ is the discrete open non-closed set $\N$ (while its
+$\Sigma^1_1$ negation has closed non-open truth set $\beta\N \setminus \N$), yet
+on $\beta\N \setminus \N$ its truth set is empty and hence clopen.
+
+On June~22, 2025 (edited August~21, 2025), Noah Schweber~\cite{Schweber2025}
+asked whether every finite level of full finitary second-order logic---equipped
+with standard Henkin-free semantics, where an $r$-ary second-order variable
+ranges over the full power set $\cP(M^r)$ (see Shapiro~\cite{Shapiro1991} and
+V\"a\"an\"anen~\cite{Vaananen2001})---can be realized as the clopen fragment of a
+countable ultraproduct:
+\begin{enumerate}[label=(\arabic*),leftmargin=2.2em]
+\item \emph{For every $n \in \N$, do there exist a first-order language $L$ and a
+sequence $\fA = (A_i)_{i \in \N}$ of nonempty $L$-structures such that every
+$\Sigma^1_n$ sentence is $\fL$-clopen with respect to $\fA$, while some
+$\Sigma^1_{n+1}$ sentence is not $\fL$-clopen with respect to $\fA$?}
+\item \emph{Does the same separation hold for every $n \in \N$ when $\beta\N$ is
+replaced by the nonprincipal remainder $\beta\N \setminus \N$?}
+\end{enumerate}
+
+We answer both questions affirmatively in $\mathrm{ZFC}$, in a uniform
+simultaneous form holding for every first-order language $L$ (including the empty
+language $L_\varnothing$ of pure sets and languages of arbitrary cardinality) and
+invariant across strict prenex and generalized formulations of the hierarchy.
+Write $\Sigma^1_n$ and $\Pi^1_n$ for the strict prenex alternation classes
+($\Sigma^1_0 = \Pi^1_0 = \mathrm{FO}$, $\Sigma^1_{n+1}$ closed under blocks of
+zero or more existential relation quantifiers over $\Pi^1_n$, and $\Pi^1_{n+1}$
+dual), write $\mathrm{g}\Sigma^1_n$ and $\mathrm{g}\Pi^1_n$ for the generalized
+classes allowing arbitrary interleaved first-order quantifiers and
+polarity-respecting propositional connectives at each level, and write
+$\mathrm{Bool}(\mathrm{g}\Sigma^1_n)$ for the Boolean closure of
+$\mathrm{g}\Sigma^1_n$ (which contains
+$\Sigma^1_n \cup \Pi^1_n \cup \mathrm{g}\Sigma^1_n \cup \mathrm{g}\Pi^1_n$).
+
+\begin{theorem}[Simultaneous hierarchy separation in every language;
+\leandecl{mathoverflow\_496557\_simultaneous\_every\_language}{7259}]\label{thm:main}
+For every first-order language $L$ and every $n \in \N$, there exists a sequence
+$\fB = (B_i)_{i \in \N}$ of nonempty $L$-structures such that:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item every sentence $\varphi \in \mathrm{Bool}(\mathrm{g}\Sigma^1_n)$ over $L$
+is both $\fL$-clopen on $\beta\N$ and nonprincipally $\fL$-clopen on
+$\beta\N \setminus \N$ with respect to $\fB$;
+\item there exists a strict prenex $\Sigma^1_{n+1}$ sentence $\psi$ over $L$,
+using only positive-arity relation quantifiers and pure equality, such that
+$T_{\fB}(\psi)$ is closed and not open (hence not clopen) in $\beta\N$ and
+$T^*_{\fB}(\psi)$ is closed and not open (hence not clopen) in
+$\beta\N \setminus \N$;
+\item there exists a strict prenex $\Pi^1_{n+1}$ sentence $\chi$ over $L$, using
+only positive-arity relation quantifiers and pure equality, such that
+$T_{\fB}(\chi)$ is open and not closed (hence not clopen) in $\beta\N$ and
+$T^*_{\fB}(\chi)$ is open and not closed (hence not clopen) in
+$\beta\N \setminus \N$.
+\end{enumerate}
+\end{theorem}
+
+Instantiating Theorem~\ref{thm:main} at $L = L_\varnothing$ and restricting
+clause~(1) from $\mathrm{Bool}(\mathrm{g}\Sigma^1_n)$ to strict prenex
+$\Sigma^1_n$ resolves both questions of~\cite{Schweber2025}.
+
+\begin{corollary}[Resolution of both questions;
+\leandecl{mathoverflow\_496557}{7492},
+\leandecl{mathoverflow\_496557\_nonprincipal}{7506}]\label{cor:mo}
+For each $n \in \N$, there exist a first-order language $L$ and a sequence
+$\fA = (A_i)_{i \in \N}$ of nonempty $L$-structures such that every $\Sigma^1_n$
+sentence is $\fL$-clopen with respect to $\fA$ and some $\Sigma^1_{n+1}$ sentence
+is not $\fL$-clopen with respect to $\fA$; and likewise with $\fL$-clopenness
+replaced by nonprincipal $\fL$-clopenness on $\beta\N \setminus \N$.
+\end{corollary}
+
+Replacing the fiber-partitioned sequence $\fB$ of Theorem~\ref{thm:main} by an
+unpartitioned strictly increasing sequence separates $\fL$-clopenness on
+$\beta\N$ from nonprincipal $\fL$-clopenness on $\beta\N \setminus \N$ at every
+level $n + 1 \ge 1$ and in every language.
+
+\begin{theorem}[All-level separation of $\beta\N$ and $\beta\N \setminus \N$;
+\leandecl{principal\_vs\_nonprincipal\_all\_levels}{7581}]\label{thm:prin-nonp}
+For every first-order language $L$ and every $n \in \N$, there exists a sequence
+$\fA = (A_i)_{i \in \N}$ of nonempty $L$-structures such that every
+$\varphi \in \mathrm{Bool}(\mathrm{g}\Sigma^1_n)$ is $\fL$-clopen on $\beta\N$,
+some strict prenex positive-arity pure-equality $\Sigma^1_{n+1}$ sentence fails
+to be $\fL$-clopen on $\beta\N$, and every full second-order sentence over $L$ is
+nonprincipally $\fL$-clopen on $\beta\N \setminus \N$.
+\end{theorem}
+
+Because the witnesses in Theorem~\ref{thm:main} for $n \ge 1$ have uncountable
+factors strictly exceeding $2^{\aleph_0}$, it is natural to determine the minimum
+factor cardinalities required at each level $n$. Our next four theorems give a
+complete classification across all first-order languages on $\beta\N$ and for
+pure sets on $\beta\N \setminus \N$, establishing a sharp phase transition
+between $n = 0$, $n = 1$, and $n \ge 2$.
+
+\begin{theorem}[Countable witness at rank $1$ on $\beta\N$;
+\leandecl{countable\_witness\_rank\_one}{8084}]\label{thm:countable-witness}
+For every first-order language $L$, there exists a sequence
+$\fA = (A_i)_{i \in \N}$ of nonempty countable $L$-structures (with carriers
+$A_i = \N$) such that every $\varphi \in \mathrm{Bool}(\mathrm{g}\Sigma^1_1)$ is
+$\fL$-clopen on $\beta\N$, while there exist a strict prenex positive-arity
+pure-equality $\Sigma^1_2$ sentence with closed, non-open, non-clopen truth set
+on $\beta\N$ and a strict prenex positive-arity pure-equality $\Pi^1_2$ sentence
+with open, non-closed, non-clopen truth set on $\beta\N$.
+\end{theorem}
+
+\begin{theorem}[Finite-factor collapse on $\beta\N$;
+\leandecl{finite\_factors\_collapse}{8424}]\label{thm:finite-collapse}
+For every first-order language $L$ and every sequence $\fA = (A_i)_{i \in \N}$ of
+nonempty finite $L$-structures, the following four assertions are equivalent:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item every $\Sigma^1_1$ sentence over $L$ is $\fL$-clopen with respect to $\fA$;
+\item there exists $K \in \N$ such that $\{i \in \N : |A_i| > K\}$ is finite;
+\item for every full second-order sentence $\varphi$ over $L$,
+$T_{\fA}(\varphi) = \{u \in \beta\N : \{i \in \N : A_i \models \varphi\} \in u\}$;
+\item every full second-order sentence over $L$ is $\fL$-clopen with respect to
+$\fA$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Countable-factor collapse on $\beta\N$;
+\leandecl{countable\_factors\_collapse}{8477}]\label{thm:countable-collapse}
+For every first-order language $L$ and every sequence $\fA = (A_i)_{i \in \N}$ of
+nonempty countable $L$-structures, the following four assertions are equivalent:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item every $\Sigma^1_2$ sentence over $L$ is $\fL$-clopen with respect to $\fA$;
+\item $\{i \in \N : A_i \text{ is infinite}\}$ is finite and there exists
+$K \in \N$ such that $\{i \in \N : \mathrm{Nat.card}(A_i) > K\}$ is finite
+(where $\mathrm{Nat.card}(X) = 0$ for infinite $X$);
+\item for every full second-order sentence $\varphi$ over $L$,
+$T_{\fA}(\varphi) = \{u \in \beta\N : \{i \in \N : A_i \models \varphi\} \in u\}$;
+\item every full second-order sentence over $L$ is $\fL$-clopen with respect to
+$\fA$.
+\end{enumerate}
+\end{theorem}
+
+Thus in every language $L$ and for every $n \ge 2$, any sequence separating
+$\Sigma^1_n$ from $\Sigma^1_{n+1}$ on $\beta\N$ must have infinitely many
+uncountable factors. On $\beta\N \setminus \N$, pure-set sequences with factor
+sizes at most $2^{\aleph_0}$ already collapse at $n = 1$ unconditionally in
+$\mathrm{ZFC}$, without assuming the continuum hypothesis.
+
+\begin{theorem}[Continuum pure-set collapse;
+\leandecl{continuum\_pure\_set\_collapse\_nonprincipal}{8548}]\label{thm:cont-collapse}
+For every sequence $\fA = (A_i)_{i \in \N}$ of nonempty $L_\varnothing$-structures
+satisfying $|A_i| \le 2^{\aleph_0}$ for all $i \in \N$, every $\Sigma^1_1$
+sentence over $L_\varnothing$ is nonprincipally $\fL$-clopen with respect to
+$\fA$ if and only if every full second-order sentence over $L_\varnothing$ is
+nonprincipally $\fL$-clopen with respect to $\fA$.
+\end{theorem}
+
+Table~\ref{tab:phase} summarizes the factor-cardinality regime structure (where
+the pure-set rows apply equally to pointed-trivial structures in any language $L$
+by Section~\ref{sec:pt}).
+
+\begin{table}[ht]
+\centering
+\caption{Factor-cardinality phase transitions for $\Sigma^1_n$ vs.\
+$\Sigma^1_{n+1}$ clopenness.}\label{tab:phase}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.55in}>{\raggedright\arraybackslash}p{2.1in}>{\raggedright\arraybackslash}p{2.15in}@{}}
+\toprule
+Factor regime & Behavior on $\beta\N$ & Behavior on $\beta\N \setminus \N$ \\
+\midrule
+All $|A_i| = 1$ &
+  Full SO clopen (Prop.~\ref{prop:subsingleton}) &
+  Full SO clopen (Prop.~\ref{prop:subsingleton}) \\
+\addlinespace[2pt]
+All $A_i$ finite &
+  Separates $n = 0$; collapses at $n \ge 1$
+  (Thms.~\ref{thm:main}, \ref{thm:finite-collapse}) &
+  Separates $n = 0$; pure sets collapse at $n \ge 1$
+  (Thms.~\ref{thm:main}, \ref{thm:cont-collapse}) \\
+\addlinespace[2pt]
+All $A_i$ countable &
+  Separates $n = 0, 1$; collapses at $n \ge 2$
+  (Thms.~\ref{thm:countable-witness}, \ref{thm:countable-collapse}) &
+  Separates $n = 0$; pure sets collapse at $n \ge 1$
+  (Thms.~\ref{thm:main}, \ref{thm:cont-collapse}) \\
+\addlinespace[2pt]
+Pure sets $|A_i| \le 2^{\aleph_0}$ &
+  Separates $n = 0, 1$
+  (Thms.~\ref{thm:main}, \ref{thm:countable-witness}) &
+  Separates $n = 0$; collapses at $n \ge 1$
+  (Thms.~\ref{thm:main}, \ref{thm:cont-collapse}) \\
+\addlinespace[2pt]
+Unbounded $\kappa_m^{\aleph_0} = \kappa_m > 2^{\aleph_0}$ &
+  Separates every $n \in \N$ (Thm.~\ref{thm:main}) &
+  Separates every $n \in \N$ (Thm.~\ref{thm:main}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Related work and proof architecture}\label{subsec:overview}
+Preservation of higher-order formulas under ultraproducts was investigated by
+S\'agi~\cite{Sagi2002}, while the cardinalities realized by countable
+ultraproducts were analyzed by Frayne, Morel, and
+Scott~\cite{FrayneMorelScott1962}, Keisler~\cite{Keisler1967}, and Chang and
+Keisler~\cite[Section~4.3]{ChangKeisler1990}. Second-order characterizability of
+cardinals and pure-equality second-order equivalence of infinite sets originate
+with Garland~\cite{Garland1974} and were developed further by
+V\"a\"an\"anen~\cite{Vaananen2001} and Hyttinen, Kangas, and
+V\"a\"an\"anen~\cite{HyttinenKangasVaananen2013}; see
+Shapiro~\cite{Shapiro1991} for the expressive strength of pure second-order
+logic. Schweber's problem~\cite{Schweber2025} couples these two directions: one
+must build a sequence of structures whose ultraproducts realize only controlled
+isomorphism types sharing a common $\Sigma^1_n$ theory, while producing a
+distinct isomorphism type on a non-open locus that is already detected by a
+single $\Sigma^1_{n+1}$ sentence.
+
+Our proof reduces this topological requirement to a pure-equality reflection
+phenomenon on $\aleph_0$-power-closed cardinals across five stages.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \emph{Cantor fibers and pointed-trivial structures
+(Sections~\ref{sec:prelim}--\ref{sec:pt}).} Partitioning
+$\N = \bigsqcup_{m \in \N} F_m$ into infinite fibers
+$F_m = \{i : \mathrm{cFst}(i) = m\}$ yields fiber-avoiding sets
+$W = \{u \in \beta\N : \forall m,\, F_m \notin u\}$ and
+$W^* = W \cap (\beta\N \setminus \N)$ that are closed and not open in $\beta\N$
+and $\beta\N \setminus \N$, respectively. Equipping each carrier $M$ with the
+pointed-trivial $L$-structure $M^{\rmpt}_{m_0}$ around $m_0 \in M$ makes the
+$L$-isomorphism type of $\prod_u B_i$ depend solely on $|\prod_u B_i|$ and
+eliminates all symbols of $L$ inside $\mathrm{Bool}(\mathrm{g}\Sigma^1_n)$ for
+$n \ge 1$. At $n = 0$, $|B_i| = m + 1$ on $F_m$ separates $\mathrm{Bool}(\mathrm{FO})$
+from a $\Sigma^1_1$ Dedekind-infiniteness sentence $\psi_{\mathrm{inf}}$.
+\item \emph{Alternating monadic normal form and Tarski table
+(Section~\ref{sec:monadic}).} For $n = k + 1 \ge 1$, a pairing datum
+$P = (\pi, \mathrm{idx})$ on any infinite set $M$ compiles every
+$\mathrm{g}\Sigma^1_{k+1}$ sentence over $L_\varnothing$ into $k + 1$ strictly
+alternating unary quantifiers over a first-order matrix in $(M, \pi)$
+(Theorem~\ref{thm:compile}). G\"odel-coding these matrices and formalizing
+Tarski's inductive truth definition~\cite{Tarski1935} attaches to $M$ a subset
+$\mathrm{PTh}_{k+1}(P) \subseteq \N$ determining the entire
+$\mathrm{Bool}(\mathrm{g}\Sigma^1_{k+1})$ theory of $M^{\rmpt}_{m_0}$.
+\item \emph{Rank-preserving Skolem merge and $\Sigma^1_{k+2}$ reflection
+(Section~\ref{sec:merge}).} We construct a strict prenex positive-arity
+pure-equality $\Sigma^1_{k+2}$ sentence $\Psi_{k+1}$ asserting that $M$ carries a
+standard copy $(\Omega, Z, \mathrm{Sc})$ of $(\N, 0, \mathrm{succ})$ with Cantor
+pairing, nested infinite domains $D_0 \subseteq D_1 \subseteq \cdots \subseteq M$
+with $|D_r| < |D_{r+1}|$, $|D_r|^{\aleph_0} = |D_r|$, and
+$|M| = (\sup_r |D_r|)^{\aleph_0}$, pairing data on $M$ and each $D_r$, and
+\begin{equation}\label{eq:intro-refl}
+  e \in \mathrm{PTh}_{k+1}(P_M) \iff e \in \mathrm{PTh}_{k+1}(P_{D_r})
+  \qquad (r, e \in \N).
+\end{equation}
+An inductive higher-arity Skolem merge (Theorem~\ref{thm:merge}) compiles every
+bounded implication $\forall p \in \Omega,\, (\mathcal{P}(p) \to \mathcal{Q}(p))$
+between rank-$(k + 1)$ properties into strict prenex rank $k + 2$, while
+uniqueness of the Tarski table absorbs the satisfaction predicate into the
+innermost block without adding an alternation.
+\item \emph{Regularity of $(2^{\aleph_0})^+$ and least-witness dichotomy
+(Section~\ref{sec:main}).} Iterating the $\aleph_0$-power-closed cardinal
+sequence $\mu_0 = 2^{\aleph_0}$, $\mu_{\beta+1} = 2^{\mu_\beta}$,
+$\mu_\lambda = (\sup_{\beta < \lambda} \mu_\beta)^{\aleph_0}$ below the initial
+ordinal $\Omega_\Theta$ of the regular cardinal $\Theta = (2^{\aleph_0})^+$
+(Jech~\cite[Chapter~3]{Jech2003}) and interleaving all cofinal theory fibers
+yields $\alpha_0 < \alpha_1 < \cdots$ with $\delta = \sup_r \alpha_r < \Omega_\Theta$
+and identical $\mathrm{PTh}_{k+1}$, so $\mu_\delta \models \Psi_{k+1}$. Passing
+to the least cardinal $\mu^*$ satisfying $\Psi_{k+1}$, its witnessing cardinals
+$\kappa_0 < \kappa_1 < \cdots$ satisfy $\kappa_m^{\aleph_0} = \kappa_m$,
+$\mathrm{PTh}_{k+1}(\kappa_m) = \mathrm{PTh}_{k+1}(\mu^*)$, and
+$\kappa_m \not\models \Psi_{k+1}$. Setting $|B_i| = \kappa_m$ on $F_m$ gives
+$|\prod_u B_i| = \kappa_m$ when $F_m \in u$ and
+$|\prod_u B_i| = (\sup_m \kappa_m)^{\aleph_0} = \mu^*$ when $u \in W$, making
+every $\mathrm{Bool}(\mathrm{g}\Sigma^1_{k+1})$ sentence globally constant while
+$T_{\fB}(\Psi_{k+1}) = W$ and $T^*_{\fB}(\Psi_{k+1}) = W^*$.
+\item \emph{Phase transitions (Section~\ref{sec:phase}).} On
+$(\N, \mathrm{cPair}, U)$, downward L\"owenheim--Skolem and {\L}o\'s's theorem
+imply $\mathrm{PTh}_1(\aleph_0) = \mathrm{PTh}_1(2^{\aleph_0})$ for
+Theorem~\ref{thm:countable-witness}; finite-signature second-order {\L}o\'s
+transfer on bounded finite factors covers arbitrary languages in
+Theorems~\ref{thm:finite-collapse} and~\ref{thm:countable-collapse}; and binary-tree
+diagonalization yields $|\prod_u A_i| = 2^{\aleph_0}$ on unbounded fibers in
+Theorem~\ref{thm:cont-collapse}.
+\end{enumerate}
+
+\section{Second-Order Logic, Stone--\v{C}ech Truth Sets, and Base Cases}\label{sec:prelim}
+
+\subsection{Syntax, standard semantics, and hierarchy classes}\label{subsec:syntax}
+Let $L$ be a first-order language with $k$-ary function symbols $L.\mathrm{Func}_k$
+and $k$-ary relation symbols $L.\mathrm{Rel}_k$ for each $k \in \N$ (constants
+are $0$-ary function symbols). Formulas of full finitary second-order logic over
+$L$ are indexed by a list $\Gamma = [r_0, \dots, r_{\ell-1}]$ of natural numbers
+recording free second-order relation arities and a count $m \in \N$ of free
+first-order variables. Inductively, $\mathrm{SO}_L(\Gamma, m)$
+(\leandecl{SOFormula}{46}) is generated by falsity $\bot$, term equality
+$t_1 = t_2$ for $L$-terms in $m$ variables, language atoms
+$R(t_0, \dots, t_{k-1})$ for $R \in L.\mathrm{Rel}_k$, relation-variable atoms
+$X_j(t_0, \dots, t_{r_j-1})$ for $0 \le j < \ell$, implication $\varphi \to \psi$,
+universal first-order quantification $\forall x\, \varphi$ (from $m + 1$ to $m$),
+and universal and existential $r$-ary second-order quantification
+$\forall^1_r X\, \varphi$ and $\exists^1_r X\, \varphi$ for every $r \in \N$
+(from $r :: \Gamma$ to $\Gamma$). We define $\neg \varphi := (\varphi \to \bot)$,
+$\varphi \wedge \psi := \neg(\varphi \to \neg\psi)$,
+$\varphi \vee \psi := (\neg\varphi \to \psi)$, and
+$\exists x\, \varphi := \neg\forall x\,\neg\varphi$ as standard abbreviations. A
+\emph{second-order sentence} is a closed formula $\varphi \in \mathrm{SO}_L([], 0)$
+(\leandecl{SOSentence}{59}).
+
+For an $L$-structure $M$, a relation environment
+$\mathcal{E} \in \mathrm{RelEnv}(M, \Gamma)$ (\leandecl{RelEnv}{84}) assigns to
+each entry $r_j$ of $\Gamma$ an arbitrary subset $\mathcal{E}_j \subseteq M^{r_j}$
+(with $M^0 = \{\ast\}$, so $0$-ary variables range over $\varnothing$ and
+$\{\ast\}$). Standard Tarski satisfaction $M, \mathcal{E}, v \models \varphi$
+(\leandecl{SOFormula.Realize}{95}) interprets $\forall^1_r X$ and $\exists^1_r X$
+over the entire power set $\cP(M^r)$, and $M \models \varphi$
+(\leandecl{SOSentence.Realize}{109}) denotes satisfaction of a sentence in the
+empty environments. By structural induction, $M \models \varphi$ is preserved by
+$L$-isomorphisms $M \cong N$.
+
+A formula is \emph{first-order} (\leandecl{SOFormula.IsFirstOrder}{114}) if it
+contains no $\forall^1_r$ or $\exists^1_r$. For $n \in \N$, the strict prenex
+classes $\Sigma^1_n$ and $\Pi^1_n$ (\leandecl{SOFormula.IsSigma1}{145},
+\leandecl{SOFormula.IsPi1}{152}) are defined mutually by taking
+$\Sigma^1_0 = \Pi^1_0$ to be the first-order formulas, $\Sigma^1_{n+1}$ to be the
+closure of $\Pi^1_n$ under zero or more leading $\exists^1_r$ quantifiers
+(\leandecl{IsExSOBlock}{126}), and $\Pi^1_{n+1}$ to be the closure of
+$\Sigma^1_n$ under zero or more leading $\forall^1_r$ quantifiers
+(\leandecl{IsAllSOBlock}{134}). The generalized classes
+$\mathrm{g}\Sigma^1_n = \mathcal{G}(n, \mathrm{true})$ and
+$\mathrm{g}\Pi^1_n = \mathcal{G}(n, \mathrm{false})$
+(\leandecl{SOFormula.IsGenHierarchy}{178}, \leandecl{SOFormula.IsGenSigma1}{184})
+set $\mathcal{G}(0, b)$ to be the first-order formulas and define
+$\mathcal{G}(n + 1, b)$ for $b \in \{\mathrm{true}, \mathrm{false}\}$ as the
+least pair of classes (\leandecl{IsGenStep}{161}) containing
+$\mathcal{G}(n, \neg b)$ and $\bot$, closed under $(\varphi \to \psi)$ for
+$\varphi \in \mathcal{G}(n + 1, \neg b)$ and $\psi \in \mathcal{G}(n + 1, b)$,
+closed under $\forall x$ (hence also $\neg$ swapping polarity, $\wedge$, $\vee$,
+and $\exists x$), and closed under $\exists^1_r$ for $b = \mathrm{true}$ and
+$\forall^1_r$ for $b = \mathrm{false}$. Finally,
+$\mathrm{Bool}(\mathrm{g}\Sigma^1_n)$ (\leandecl{IsBoolGenSigma1}{189}) is the
+closure of $\mathrm{g}\Sigma^1_n \cap \mathrm{SO}_L([], 0)$ under $\bot$ and
+$\to$. Induction gives $\Sigma^1_n \subseteq \mathrm{g}\Sigma^1_n$,
+$\Pi^1_n \subseteq \mathrm{g}\Pi^1_n$,
+$\Sigma^1_n \cup \Pi^1_n \subseteq \Sigma^1_{n+1} \cap \Pi^1_{n+1}$, and
+$\Sigma^1_n \cup \Pi^1_n \cup \mathrm{g}\Sigma^1_n \cup \mathrm{g}\Pi^1_n
+\subseteq \mathrm{Bool}(\mathrm{g}\Sigma^1_n)$ on sentences. Because clopen sets
+in any topological space contain $\varnothing$ and are closed under complements
+and finite unions, clopenness of all $\mathrm{g}\Sigma^1_n$ sentences implies
+clopenness of all $\mathrm{Bool}(\mathrm{g}\Sigma^1_n)$ sentences.
+
+A formula has \emph{positive arities} (\leandecl{SOFormula.HasPosArities}{197})
+if every $\forall^1_r$ and $\exists^1_r$ has $r \ge 1$, and is
+\emph{pure-equality} (\leandecl{SOFormula.IsPureEquality}{209}) if it contains no
+language relation atoms and every term occurring in an equality or
+relation-variable atom is a variable. Every pure-equality formula transfers
+across all first-order languages with identical semantics on the underlying sets.
+
+\subsection{Baseline theorems on $\beta\N$ and $\beta\N \setminus \N$}\label{subsec:baseline}
+In the Stone--\v{C}ech topology on $\beta\N$, a set $U \subseteq \beta\N$ is open
+if and only if every $u \in U$ admits $S \in u$ with $\widehat{S} \subseteq U$,
+and each basic set $\widehat{S}$ is clopen because
+$\beta\N \setminus \widehat{S} = \widehat{\N \setminus S}$. Hence each
+$\widehat{S} \cap (\beta\N \setminus \N)$ is clopen in the subspace
+$\beta\N \setminus \N$ (\leandecl{NonprincipalUltrafilter}{237}). An ultrafilter
+$u \in \beta\N$ is nonprincipal ($u \neq \mathrm{pure}(i)$ for all $i \in \N$) if
+and only if $u$ contains every cofinite set, and evaluation at $i$ gives an
+$L$-isomorphism $\prod_{\mathrm{pure}(i)} A_j \cong A_i$. We formalize
+$T_{\fA}(\varphi)$, $\fL$-clopenness, $T^*_{\fA}(\varphi)$, and nonprincipal
+$\fL$-clopenness as \leandecl{UltraproductTruthSet}{225},
+\leandecl{IsLClopen}{231}, \leandecl{NonprincipalTruthSet}{241}, and
+\leandecl{IsLClopenNonprincipal}{247}, and first establish the three baseline
+observations of Schweber~\cite{Schweber2025}.
+
+\begin{theorem}[First-order clopenness;
+\leandecl{firstOrder\_isLClopen}{842}]\label{thm:fo}
+For every first-order language $L$, every sequence $\fA = (A_i)_{i \in \N}$ of
+nonempty $L$-structures, and every $\varphi \in \Sigma^1_0$, one has
+$T_{\fA}(\varphi) = \{u \in \beta\N : \{i \in \N : A_i \models \varphi\} \in u\}$,
+and hence $\varphi$ is both $\fL$-clopen on $\beta\N$ and nonprincipally
+$\fL$-clopen on $\beta\N \setminus \N$.
+\end{theorem}
+
+\begin{proof}
+Structural induction on first-order formulas $\varphi \in \mathrm{SO}_L([], m)$
+(equivalently, {\L}o\'s's theorem~\cite{Los1955} using choice on tuple
+representatives at $\forall x$) yields
+$\prod_u A_i, [v_i]_u \models \varphi \iff \{i : A_i, v_i \models \varphi\} \in u$.
+At $m = 0$ this gives $T_{\fA}(\varphi) = \widehat{S}$ with
+$S = \{i : A_i \models \varphi\}$, which is clopen in $\beta\N$ and restricts to
+the clopen set $\widehat{S} \cap (\beta\N \setminus \N)$ in
+$\beta\N \setminus \N$.
+\end{proof}
+
+\begin{proposition}[Subsingleton collapse;
+\leandecl{subsingleton\_isLClopen}{962}]\label{prop:subsingleton}
+If $\fA = (A_i)_{i \in \N}$ is a sequence of nonempty subsingleton $L$-structures,
+then every full second-order sentence $\varphi$ over $L$ satisfies
+$T_{\fA}(\varphi) = \widehat{\{i : A_i \models \varphi\}}$ and is both
+$\fL$-clopen and nonprincipally $\fL$-clopen.
+\end{proposition}
+
+\begin{proof}
+On a one-element structure $M$, each $M^r$ is a singleton, so
+$\cP(M^r) = \{\varnothing, M^r\}$. For every $\varphi \in \mathrm{SO}_L(\Gamma, m)$
+and Boolean assignment $\sigma \in \{\mathrm{false}, \mathrm{true}\}^{|\Gamma|}$,
+define a first-order formula $\varphi^\sigma \in \mathrm{SO}_L([], m)$ by
+replacing $X_j(\bar{t})$ with $\neg\bot$ or $\bot$ according to $\sigma_j$,
+$\forall^1_r X\,\theta$ with
+$\theta^{\mathrm{false}::\sigma} \wedge \theta^{\mathrm{true}::\sigma}$, and
+$\exists^1_r X\,\theta$ with
+$\theta^{\mathrm{false}::\sigma} \vee \theta^{\mathrm{true}::\sigma}$. Then
+$M \models \varphi \iff M \models \varphi^{[]}$ on every nonempty subsingleton
+$M$ (including each $A_i$ and each $\prod_u A_i$), so Theorem~\ref{thm:fo}
+applied to $\varphi^{[]}$ concludes.
+\end{proof}
+
+\begin{proposition}[Well-ordering failure on $\beta\N$;
+\leandecl{finiteLinearOrder\_wellOrder\_separation}{1783}]\label{prop:wo}
+In the binary-relation language $L_{<} = \{<\}$
+(\leandecl{BinaryRelLanguage}{252}), let $A_i = (\{0, \dots, i\}, <)$ and let
+$\psi_{\mathrm{wo}}$ be the strict prenex positive-arity $\Pi^1_1$ sentence
+\[
+  \forall^1_1 X\,\Bigl((\exists x\, X(x)) \to
+    \exists x\,\bigl(X(x) \wedge \forall y\,(X(y) \to \neg(y < x))\bigr)\Bigr).
+\]
+Then $\psi_{\mathrm{wo}}$ is nonprincipally $\fL$-clopen with respect to $\fA$,
+but not $\fL$-clopen on $\beta\N$.
+\end{proposition}
+
+\begin{proof}
+For $u = \mathrm{pure}(i)$, $\prod_u A_j \cong A_i$ is finite and well-ordered,
+so $\prod_u A_j \models \psi_{\mathrm{wo}}$. For nonprincipal
+$u \in \beta\N \setminus \N$, the classes $d_k = [i \mapsto i - k]_u$ (set to $0$
+for $i < k$) satisfy $d_{k+1} < d_k$ on the cofinite set
+$\{i : i \ge k + 1\} \in u$, so $\{d_k : k \in \N\}$ has no $<$-least element and
+$\prod_u A_i \not\models \psi_{\mathrm{wo}}$. Hence
+$T^*_{\fA}(\psi_{\mathrm{wo}}) = \varnothing$ is clopen in
+$\beta\N \setminus \N$, while $T_{\fA}(\psi_{\mathrm{wo}}) = \N$ has complement
+$\beta\N \setminus \N$, which is not open in $\beta\N$ because every member $S$
+of a nonprincipal ultrafilter $u_0$ is nonempty and contains some $i$ with
+$\mathrm{pure}(i) \in \widehat{S} \setminus (\beta\N \setminus \N)$.
+\end{proof}
+
+\subsection{Cantor fibers and low-level separating sentences}\label{subsec:fibers}
+Define Cantor's pairing bijection $\mathrm{cPair} : \N \times \N \to \N$
+(\leandecl{cPair}{605}) by
+\begin{equation}\label{eq:cpair}
+  \mathrm{cPair}(a, b) = \frac{(a + b)(a + b + 1)}{2} + a,
+\end{equation}
+with inverse projections $n \mapsto (\mathrm{cFst}(n), \mathrm{cSnd}(n))$
+(\leandecl{cFst}{681}). Then: (i)~$\mathrm{cPair}$ is bijective; (ii)~it is
+characterized recursively by $\mathrm{cPair}(0, 0) = 0$,
+$\mathrm{cPair}(0, b + 1) = \mathrm{cPair}(b, 0) + 1$, and
+$\mathrm{cPair}(a + 1, b) = \mathrm{cPair}(a, b + 1) + 1$; and
+(iii)~$a, b \le \mathrm{cPair}(a, b)$ for all $a, b$, with strict inequality
+$b < \mathrm{cPair}(a, b)$ whenever $a \ge 1$.
+
+The Cantor fibers $F_m = \{i \in \N : \mathrm{cFst}(i) = m\} =
+\{\mathrm{cPair}(m, t) : t \in \N\}$ partition $\N$ into pairwise disjoint
+infinite subsets. Define the fiber-avoiding loci
+\begin{equation}\label{eq:W}
+  W = \{u \in \beta\N : \forall m \in \N,\; F_m \notin u\},
+  \qquad
+  W^* = \{u \in \beta\N \setminus \N : \forall m \in \N,\; F_m \notin u\}.
+\end{equation}
+
+\begin{lemma}[Topology of the fiber-avoiding loci]\label{lem:fibers}
+Every $u \in W$ is nonprincipal. The set $W$ is closed and not open (hence not
+clopen) in $\beta\N$, and $W^*$ is closed and not open (hence not clopen) in
+$\beta\N \setminus \N$; consequently $\beta\N \setminus W$ and
+$(\beta\N \setminus \N) \setminus W^*$ are open, not closed, and not clopen in
+$\beta\N$ and $\beta\N \setminus \N$, respectively.
+\end{lemma}
+
+\begin{proof}
+Since $F_{\mathrm{cFst}(i)} \in \mathrm{pure}(i)$, no principal ultrafilter lies
+in $W$. Moreover $W = \bigcap_{m \in \N} (\beta\N \setminus \widehat{F_m})$ is
+closed in $\beta\N$, and its preimage $W^*$ under the inclusion
+$\iota : \beta\N \setminus \N \hookrightarrow \beta\N$ is closed in
+$\beta\N \setminus \N$. To show non-openness (compare Hindman and
+Strauss~\cite[Chapter~3]{HindmanStrauss2012}), extend each infinite fiber $F_m$
+together with the cofinite filter to a nonprincipal ultrafilter
+$v_m \in \beta\N \setminus \N$ with $F_m \in v_m$, fix any
+$w \in \beta\N \setminus \N$, and form the Frol\'{\i}k sum
+\begin{equation}\label{eq:frolik}
+  u_0 = \bigl\{S \subseteq \N : \{m \in \N : S \in v_m\} \in w\bigr\} \in \beta\N.
+\end{equation}
+For each $m_0 \in \N$ and $m \neq m_0$, disjointness $F_m \cap F_{m_0} = \varnothing$
+and $F_m \in v_m$ force $F_{m_0} \notin v_m$, so
+$\{m : F_{m_0} \in v_m\} \subseteq \{m_0\} \notin w$ and thus $F_{m_0} \notin u_0$.
+Hence $u_0 \in W$ is nonprincipal and belongs to $W^*$. If $W^*$ were open in
+$\beta\N \setminus \N$, there would exist $S \in u_0$ with
+$\widehat{S} \cap (\beta\N \setminus \N) \subseteq W^*$; by~\eqref{eq:frolik},
+some $m \in \N$ satisfies $S \in v_m$, giving
+$v_m \in \widehat{S} \cap (\beta\N \setminus \N)$ while $F_m \in v_m$ implies
+$v_m \notin W^*$, a contradiction. Therefore $W^*$ is not open in
+$\beta\N \setminus \N$, and since $W^* = \iota^{-1}(W)$, $W$ is not open in
+$\beta\N$.
+\end{proof}
+
+We also fix two pure-equality positive-arity separating sentences valid over
+every language $L$:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \emph{Dedekind infiniteness} $\psi_{\mathrm{inf}} \in \Sigma^1_1$, asserting
+the existence of $R \subseteq M^2$ that is the graph of a total injective
+non-surjective function $M \to M$. A nonempty structure $M$ satisfies
+$\psi_{\mathrm{inf}}$ if and only if $M$ is infinite.
+\item \emph{Uncountability} $\psi_{\mathrm{unc}} \in \Sigma^1_2$, of the form
+$\exists^1_1 \Omega\,\exists^1_1 Z\,\exists^1_2 S\,\forall^1_1 I\,\forall^1_2 F\,
+(\mathrm{Peano}(\Omega, Z, S, I) \wedge \neg\mathrm{Surj}(\Omega, F))$, where
+$\mathrm{Peano}$ asserts that $Z = \{z_0\} \subseteq \Omega$, $S$ is the graph of
+an injective map $\Omega \to \Omega$ omitting $z_0$, and every $S$-inductive
+$I \subseteq M$ containing $Z$ contains $\Omega$, while $\mathrm{Surj}(\Omega, F)$
+asserts that $F$ is a single-valued relation mapping a subset of $\Omega$ onto
+$M$. Combining induction for $I$ and non-surjectivity for $F$ in one universal
+block keeps $\psi_{\mathrm{unc}}$ strictly in $\Sigma^1_2$ with arities in
+$\{1, 2\}$, and a nonempty $M$ satisfies $\psi_{\mathrm{unc}}$ if and only if $M$
+is uncountable.
+\end{enumerate}
+Pushing negation across the prenex second-order blocks turns $\neg\psi_{\mathrm{inf}}$
+and $\neg\psi_{\mathrm{unc}}$ into equivalent strict prenex positive-arity
+pure-equality sentences in $\Pi^1_1$ and $\Pi^1_2$, respectively.
+
+\section{Pointed-Trivial Structures and Language Elimination}\label{sec:pt}
+
+To handle arbitrary first-order languages $L$ uniformly in
+Theorems~\ref{thm:main}, \ref{thm:prin-nonp}, and~\ref{thm:countable-witness}, we
+interpret every symbol of $L$ trivially around a chosen basepoint.
+
+\begin{definition}[Pointed-trivial structure;
+\leandecl{ptStruct}{1876}]\label{def:pt}
+Given a first-order language $L$, a type $M$, and $m_0 \in M$, the
+\emph{pointed-trivial $L$-structure} $M^{\rmpt}_{m_0}$ interprets every
+$f \in L.\mathrm{Func}_k$ as the constant map $\bar{x} \mapsto m_0$ and every
+$R \in L.\mathrm{Rel}_k$ as $\varnothing \subseteq M^k$.
+\end{definition}
+
+\begin{lemma}[Isomorphisms and ultraproducts of pointed-trivial
+structures]\label{lem:pt-iso}
+Let $L$ be any first-order language.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item For any $m_0 \in M$, $n_0 \in N$, and bijection
+$e_0 : M \xrightarrow{\sim} N$, composing $e_0$ with the transposition swapping
+$e_0(m_0)$ and $n_0$ yields an $L$-isomorphism
+$M^{\rmpt}_{m_0} \cong N^{\rmpt}_{n_0}$.
+\item If $(A_i)_{i \in \N}$ are types with $a_i \in A_i$, then for every
+$u \in \beta\N$ and bijection $e_0 : \prod_u A_i \xrightarrow{\sim} M$ onto a
+type $M$ with $m_0 \in M$, one has
+$\prod_u (A_i)^{\rmpt}_{a_i} \cong M^{\rmpt}_{m_0}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) is immediate because any bijection sending $m_0 \mapsto n_0$ preserves
+constant-$m_0$ functions and empty relations. In~(2), every function symbol on
+$\prod_u (A_i)^{\rmpt}_{a_i}$ is constantly $[(a_i)_{i \in \N}]_u$ and every
+relation symbol is empty (since $\varnothing \notin u$), so~(1) applies to $e_0$.
+\end{proof}
+
+\begin{proposition}[Language elimination;
+\leandecl{ptBoolTransfer}{2178}]\label{prop:pt-elim}
+Let $L$ be any first-order language and let $n \ge 1$. For every sentence
+$\varphi \in \mathrm{g}\Sigma^1_n$ over $L$, there exists a sentence
+$\widetilde{\varphi} \in \mathrm{g}\Sigma^1_n$ over $L_\varnothing$ such that
+$M^{\rmpt}_{m_0} \models \varphi \iff M \models \widetilde{\varphi}$ for every
+type $M$ and $m_0 \in M$. Consequently, if nonempty types $M, N$ satisfy the same
+$\mathrm{g}\Sigma^1_n$ sentences over $L_\varnothing$, then $M^{\rmpt}_{m_0}$ and
+$N^{\rmpt}_{n_0}$ satisfy the same $\mathrm{Bool}(\mathrm{g}\Sigma^1_n)$
+sentences over $L$.
+\end{proposition}
+
+\begin{proof}
+Append a unary variable $C$ (representing $\{m_0\}$) to obtain
+$\Gamma \mapsto \Gamma \mathbin{+\mkern-6mu+} [1]$. In $M^{\rmpt}_{m_0}$, every
+compound term $f(t_0, \dots, t_{k-1})$ evaluates constantly to $m_0$. Translate
+$\theta \in \mathrm{SO}_L(\Gamma, m)$ recursively to
+$\theta^\circ \in \mathrm{SO}_{L_\varnothing}(\Gamma \mathbin{+\mkern-6mu+} [1], m)$
+by sending $R(\bar{t})$ to $\bot$; sending $t_1 = t_2$ to $x_p = x_q$ (two
+variables), $C(x_p)$ (one variable and one compound term), or $\neg\bot$ (two
+compound terms); sending $X_j(t_0, \dots, t_{r-1})$ to
+$\forall z\,(C(z) \to X_j(w_0, \dots, w_{r-1}))$ with $z$ fresh (shifting
+$x_p \mapsto x_{p+1}$) and $w_s = x_{p+1}$ if $t_s = x_p$ or $w_s = z$ if $t_s$
+is compound; and commuting with $\bot$, $\to$, $\forall x$, $\forall^1_r$, and
+$\exists^1_r$. Interpreting $C$ as $\{m_0\}$ preserves satisfaction and keeps
+$\theta^\circ \in \mathcal{G}(k, b)$ whenever $\theta \in \mathcal{G}(k, b)$. For
+$\varphi \in \mathrm{g}\Sigma^1_n$ with $n \ge 1$, set
+\[
+  \widetilde{\varphi} \equiv \exists^1_1 C\,\Bigl((\exists z\, C(z)) \wedge
+    \bigl(\forall z_1\,\forall z_2\,(C(z_1) \wedge C(z_2) \to z_1 = z_2)\bigr)
+    \wedge \varphi^\circ\Bigr).
+\]
+Then $\widetilde{\varphi} \in \mathrm{g}\Sigma^1_n$, and any witness
+$C = \{m_1\}$ gives $M^{\rmpt}_{m_1} \models \varphi$, which is equivalent to
+$M^{\rmpt}_{m_0} \models \varphi$ by Lemma~\ref{lem:pt-iso}(1). Induction on
+Boolean connectives yields the transfer to $\mathrm{Bool}(\mathrm{g}\Sigma^1_n)$.
+\end{proof}
+
+Proposition~\ref{prop:pt-elim} reduces Theorem~\ref{thm:main} for $n \ge 1$ to
+pure equality, while the base case $n = 0$ already follows directly: set
+$B_i = \{0, \dots, \mathrm{cFst}(i)\}$ with structure $(B_i)^{\rmpt}_0$. Every
+$\varphi \in \mathrm{Bool}(\mathrm{g}\Sigma^1_0)$ is a Boolean combination of
+first-order sentences and hence is clopen on both $\beta\N$ and
+$\beta\N \setminus \N$ by Theorem~\ref{thm:fo}. If $F_m \in u$, then
+$|B_i| = m + 1$ on $F_m$ gives $|\prod_u B_i| = m + 1 < \infty$, whereas if
+$u \in W$, then $\N \setminus \bigcup_{m < K} F_m \in u$ for every $K \in \N$, so
+the classes $[i \mapsto \min(k, \mathrm{cFst}(i))]_u$ ($k \in \N$) are pairwise
+distinct and $\prod_u B_i$ is infinite. Thus $T_{\fB}(\psi_{\mathrm{inf}}) = W$
+and $T^*_{\fB}(\psi_{\mathrm{inf}}) = W^*$, and Lemma~\ref{lem:fibers} establishes
+all conclusions of Theorem~\ref{thm:main} at $n = 0$.
+
+\section{Alternating Monadic Normal Form and Tarski Truth Table}\label{sec:monadic}
+
+\subsection{Pairing data and alternating monadic formulas}\label{subsec:pdata}
+
+\begin{definition}[Pairing datum; \leandecl{PData}{3506}]\label{def:pdata}
+A \emph{pairing datum} $P = (\pi, \mathrm{idx})$ on a type $M$ consists of a
+bijection $\pi : M \times M \to M$ and a map $\mathrm{idx} : M \times \N \to M$
+satisfying $\mathrm{idx}(\pi(a, b), 0) = a$ and
+$\mathrm{idx}(\pi(a, b), j + 1) = \mathrm{idx}(b, j)$ for all $a, b \in M$ and
+$j \in \N$.
+\end{definition}
+
+Every infinite type $M$ admits a pairing datum: since $|M \times M| = |M|$ in
+$\mathrm{ZFC}$ (Jech~\cite[Theorem~3.5]{Jech2003}), any bijection
+$\pi : M \times M \to M$ with inverse $(\pi_1, \pi_2)$ carries
+$\mathrm{idx}(s, j) = \pi_1(\pi_2^j(s))$. Recursion on $x \in \N$ supplies
+single-slot updates $\mathrm{upd}(s, x, a) \in M$ with
+$\mathrm{idx}(\mathrm{upd}(s, x, a), x) = a$ and
+$\mathrm{idx}(\mathrm{upd}(s, x, a), j) = \mathrm{idx}(s, j)$ for $j \neq x$, and
+any bijection $e : M \xrightarrow{\sim} N$ pushes $P$ forward to a pairing datum
+$e_*(P)$ on $N$.
+
+For $k \in \N$, define the first-order formula type $\mathrm{PForm}(k)$
+(\leandecl{PForm}{2197}) with natural-number variables and $k$ unary predicates
+$U_0, \dots, U_{k-1}$ by
+\[
+  \theta ::= (x = y) \mid U_t(x)\ (0 \le t < k) \mid (\pi(x, y) = z)
+    \mid \neg\theta \mid (\theta_1 \wedge \theta_2) \mid \exists x\,\theta,
+\]
+with standard evaluation $\mathrm{eval}(P, U, v, \theta)$ for
+$U : \{0, \dots, k - 1\} \to \cP(M)$ and $v : \N \to M$. For
+$b \in \{\mathrm{true}, \mathrm{false}\}$, define $k$-step alternating monadic
+quantification $\mathrm{evalAlt}(b, k, \Phi)$ (\leandecl{evalAlt}{2425}) by
+$\mathrm{evalAlt}(b, 0, \Phi) = \Phi(\varnothing)$,
+$\mathrm{evalAlt}(\mathrm{true}, k + 1, \Phi) \iff \exists U_0 \subseteq M,\,
+\mathrm{evalAlt}(\mathrm{false}, k, U' \mapsto \Phi(U_0 :: U'))$, and
+$\mathrm{evalAlt}(\mathrm{false}, k + 1, \Phi) \iff \forall U_0 \subseteq M,\,
+\mathrm{evalAlt}(\mathrm{true}, k, U' \mapsto \Phi(U_0 :: U'))$.
+
+\subsection{Generalized-to-monadic compilation}\label{subsec:compile}
+
+\begin{theorem}[Generalized-to-monadic compilation;
+\leandecl{eval\_compileGenForm}{3337}]\label{thm:compile}
+For every $k \in \N$, $b \in \{\mathrm{true}, \mathrm{false}\}$, and sentence
+$\varphi \in \mathrm{SO}_{L_\varnothing}([], 0)$ belonging to
+$\mathcal{G}(k + 1, b)$, there exists a closed formula
+$\theta_\varphi \in \mathrm{PForm}(k + 1)$ such that for every infinite type $M$,
+pairing datum $P$ on $M$, and valuation $v : \N \to M$,
+\begin{equation}\label{eq:compile}
+  M \models \varphi \iff
+    \mathrm{evalAlt}\bigl(b, k + 1,
+      U \mapsto \mathrm{eval}(P, U, v, \theta_\varphi)\bigr).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+More generally, for $\varphi \in \mathrm{SO}_{L_\varnothing}(\Gamma, m)$ in
+$\mathcal{G}(n, b)$ with $n \ge 1$ and $\ell = |\Gamma|$, we build
+$\theta_\varphi \in \mathrm{PForm}(\ell + n)$ with free variables in
+$\{0, \dots, m - 1\}$ satisfying
+\begin{equation}\label{eq:compile-gen}
+  M, \mathcal{E}, (v|_{\{0, \dots, m-1\}}) \models \varphi \iff
+    \mathrm{evalAlt}\bigl(b, n, H \mapsto
+      \mathrm{eval}(P, \mathrm{enc}(\mathcal{E}) \mathbin{+\mkern-6mu+} H,
+        v, \theta_\varphi)\bigr),
+\end{equation}
+where $\mathrm{enc}$ encodes each $S \subseteq M^r$ as a subset of $M$: for
+$r = 0$ by $\varnothing \mapsto \varnothing$ and $\{\ast\} \mapsto M$, for
+$r = 1$ directly, and for $r \ge 2$ via right-associated $\pi$-tuples
+$\pi_r(x_0, \dots, x_{r-1})$. Bijectivity of $\pi$ makes $\mathrm{enc}_r$ a
+bijection $\cP(M^r) \xrightarrow{\sim} \cP(M)$ for $r \ge 1$, while for $r = 0$
+testing $\exists z\, A(z)$ surjects $\cP(M)$ onto $\cP(M^0)$, and every
+relation-variable atom unfolds in $\mathrm{PForm}$.
+
+The inductive steps for~\eqref{eq:compile-gen} rest on four rank-preserving
+closure operations on $\mathrm{PForm}$, using only bijectivity of $\pi$ and
+$|M| \ge 2$ together with capture-avoiding variable renaming:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item \emph{Negation and level lift.} Negating $\theta$ flips $b$ to $\neg b$,
+and prepending a vacuous unary slot lifts $\mathcal{G}(n, \neg b)$ into
+$\mathcal{G}(n + 1, b)$.
+\item \emph{Parameter-free two-set compression.} Encode any $(A, B) \in \cP(M)^2$
+into a single $W \subseteq M$ by setting
+$W = \{\pi(y, y) : y \in B\}$ if $A = \varnothing$, and
+$W = \{\pi(a, b) : a \in A,\, b \in B\} \cup
+\{\pi(x, y) : x \neq y,\, x \in A\}$ if $A \neq \varnothing$. Because
+$|M| \ge 2$, $A$ and $B$ are recovered first-order from $W$ by
+$A(x) \equiv \exists y\,(x \neq y \wedge W(\pi(x, y)))$ and
+$B(y) \equiv ((\exists u\, A(u)) \wedge \exists x\,(A(x) \wedge W(\pi(x, y))))
+\vee (\neg(\exists u\, A(u)) \wedge W(\pi(y, y)))$. Hence $\exists A\,\exists B$
+and $\forall A\,\forall B$ compress to $\exists W$ and $\forall W$, absorbing
+$\exists^1_r$ (for $b = \mathrm{true}$) and $\forall^1_r$ (for
+$b = \mathrm{false}$) into the outermost unary quantifier.
+\item \emph{Boolean steps.} Conjunction of two rank-$n$ formulas of polarity $b$
+pairs their alternating slots $(A_t, B_t)$ for $0 \le t < n$ and compresses each
+pair by~(2). Disjunction follows by De~Morgan when $b = \mathrm{false}$, by~(2)
+directly when $b = \mathrm{true}$ and $n = 1$, and when $b = \mathrm{true}$ and
+$n \ge 2$ by compressing an extra Boolean flag set $F \subseteq M$ (tested by
+$\exists z\, F(z)$) into the leading existential quantifier to select between
+$\theta_1$ and $\theta_2$. Implication $\varphi_1 \to \varphi_2$ is then
+$(\neg\varphi_1) \vee \varphi_2$.
+\item \emph{First-order Skolemization.} Setting
+$W_x = \{y \in M : \pi(x, y) \in W\}$, the axiom of choice yields the
+equivalence $\forall x\,\exists A\,\Phi(x, A) \iff
+\exists W\,\forall x\,\Phi(x, W_x)$, while $\forall x\,\forall A$ swaps
+directly to $\forall A\,\forall x$. Recursing
+across the $n$ layers replaces each existential predicate lookup $U_t(z)$ with
+$W_t(\pi(x_0, z))$ (after freshening any bound $x_0$) and moves $\forall x_0$
+onto the matrix.
+\end{enumerate}
+Compiling $\mathcal{G}(0, b)$ directly into $\mathrm{PForm}(\ell)$ and inducting
+on $n \ge 1$ and the derivation of $\varphi \in \mathcal{G}(n, b)$
+establishes~\eqref{eq:compile-gen}; taking $\Gamma = []$, $m = 0$, and
+$n = k + 1$ gives~\eqref{eq:compile}.
+\end{proof}
+
+\subsection{G\"odel coding and the Tarski truth table}\label{subsec:tarski}
+Code each $\theta \in \mathrm{PForm}(k)$ by $\ulcorner \theta \urcorner \in \N$
+using~\eqref{eq:cpair} and constructor tags $0, \dots, 5$:
+\begin{align*}
+  \ulcorner x = y \urcorner &= \mathrm{cPair}(0, \mathrm{cPair}(x, y)), &
+  \ulcorner U_t(x) \urcorner &= \mathrm{cPair}(1, \mathrm{cPair}(t, x)), \\
+  \ulcorner \pi(x, y) = z \urcorner &=
+    \mathrm{cPair}(2, \mathrm{cPair}(x, \mathrm{cPair}(y, z))), &
+  \ulcorner \neg\theta \urcorner &= \mathrm{cPair}(3, \ulcorner \theta \urcorner), \\
+  \ulcorner \theta_1 \wedge \theta_2 \urcorner &=
+    \mathrm{cPair}(4, \mathrm{cPair}(\ulcorner \theta_1 \urcorner,
+      \ulcorner \theta_2 \urcorner)), &
+  \ulcorner \exists x\,\theta \urcorner &=
+    \mathrm{cPair}(5, \mathrm{cPair}(x, \ulcorner \theta \urcorner)).
+\end{align*}
+Because $b < \mathrm{cPair}(a, b)$ for $a \ge 1$, every immediate subformula has
+code strictly smaller than its parent. Given $P = (\pi, \mathrm{idx})$ and
+$U = (U_0, \dots, U_{k-1})$ on $M$, define the one-step Tarski clause
+$\mathrm{TClause}_k(P, U, \mathrm{Sat}, f, s)$ (\leandecl{tClause}{3552}) for
+$\mathrm{Sat} : \N \times M \to \mathrm{Prop}$, $f \in \N$, and $s \in M$ as the
+disjunction of the six corresponding clauses:
+\begin{itemize}[leftmargin=1.8em]
+\item $f = \mathrm{cPair}(0, \mathrm{cPair}(x, y))$ and
+$\mathrm{idx}(s, x) = \mathrm{idx}(s, y)$;
+\item $f = \mathrm{cPair}(1, \mathrm{cPair}(t, x))$ with $t < k$ and
+$\mathrm{idx}(s, x) \in U_t$;
+\item $f = \mathrm{cPair}(2, \mathrm{cPair}(x, \mathrm{cPair}(y, z)))$ and
+$\pi(\mathrm{idx}(s, x), \mathrm{idx}(s, y)) = \mathrm{idx}(s, z)$;
+\item $f = \mathrm{cPair}(3, g)$ and $\neg\mathrm{Sat}(g, s)$;
+\item $f = \mathrm{cPair}(4, \mathrm{cPair}(g, q))$, $\mathrm{Sat}(g, s)$, and
+$\mathrm{Sat}(q, s)$;
+\item $f = \mathrm{cPair}(5, \mathrm{cPair}(x, g))$ and there exists $s' \in M$
+with $\mathrm{idx}(s', j) = \mathrm{idx}(s, j)$ for all $j \neq x$ and
+$\mathrm{Sat}(g, s')$.
+\end{itemize}
+Call $\mathrm{Sat}$ a \emph{Tarski truth table} for $(P, U)$
+(\leandecl{IsTTable}{3562}; compare Tarski~\cite{Tarski1935}) if
+$\mathrm{Sat}(f, s) \iff \mathrm{TClause}_k(P, U, \mathrm{Sat}, f, s)$ for all
+$(f, s) \in \N \times M$. Because every recursive call has $g < f$, strong
+recursion on $f$ constructs the canonical table $\mathrm{TTable}_k(P, U)$
+(\leandecl{tTable}{3585}), and strong induction on $f$ shows that every
+$\mathrm{Sat}$ satisfying $\mathrm{IsTTable}_k(P, U, \mathrm{Sat})$ agrees
+pointwise with $\mathrm{TTable}_k(P, U)$. Structural induction on
+$\theta \in \mathrm{PForm}(k)$ (using $\mathrm{upd}(s, x, a)$ at $\exists x$)
+yields $\mathrm{TTable}_k(P, U, \ulcorner \theta \urcorner, s) \iff
+\mathrm{eval}(P, U, j \mapsto \mathrm{idx}(s, j), \theta)$.
+
+For $k \ge 1$ and any pairing datum $P$ on an infinite type $M$, define its
+rank-$k$ theory invariant
+\begin{equation}\label{eq:pth}
+  \mathrm{PTh}_k(P) = \bigl\{e \in \N :
+    \mathrm{evalAlt}\bigl(\mathrm{true}, k,
+      U \mapsto \forall s \in M,\; \mathrm{TTable}_k(P, U, e, s)\bigr)\bigr\}
+  \subseteq \N.
+\end{equation}
+Then $\mathrm{PTh}_k(e_*(P)) = \mathrm{PTh}_k(P)$ for every bijection
+$e : M \xrightarrow{\sim} N$, and by Theorem~\ref{thm:compile} every sentence
+$\varphi \in \mathrm{g}\Sigma^1_k$ over $L_\varnothing$ satisfies
+\begin{equation}\label{eq:pth-iff}
+  M \models \varphi \iff \ulcorner \theta_\varphi \urcorner \in \mathrm{PTh}_k(P)
+\end{equation}
+for every pairing datum $P$ on $M$. Consequently, whenever infinite types $M, N$
+admit pairing data $P, P'$ with $\mathrm{PTh}_k(P) = \mathrm{PTh}_k(P')$,
+Proposition~\ref{prop:pt-elim} ensures that $M^{\rmpt}_{m_0}$ and
+$N^{\rmpt}_{n_0}$ satisfy the exact same $\mathrm{Bool}(\mathrm{g}\Sigma^1_k)$
+sentences over every first-order language $L$.
+
+\section{Rank-Preserving Skolem Merge and the Reflection Sentence}\label{sec:merge}
+
+Fix $n \in \N$. In this section we construct a strict prenex positive-arity
+pure-equality $\Sigma^1_{n+2}$ sentence $\Psi_{n+1}$ capturing cardinal
+reflection for $\mathrm{PTh}_{n+1}$ (corresponding to level $k = n$ in
+Section~\ref{subsec:overview}).
+
+\subsection{Block definability and bounded universal implication merge}\label{subsec:merge}
+Represent $m$ alternating blocks of positive-arity second-order quantifiers by a
+list $\mathcal{B} = [\beta_0, \dots, \beta_{m-1}]$ of finite lists of positive
+integers ($r \ge 1$). Given a base context $\Gamma$ and polarity $b$, the
+evaluator $\mathrm{evB}(b, \mathcal{B}, \Phi)$ quantifies over
+$\mathcal{E}_0 \in \mathrm{RelEnv}(M, \beta_0)$ existentially if $b = \mathrm{true}$
+and universally if $b = \mathrm{false}$, then recurses with polarity $\neg b$. Let
+$\mathrm{NFO}(\Delta)$ be pure-equality first-order formulas with relation atoms
+from $\Delta$ and natural-number variable indices. A property $R(\mathcal{E})$ of
+$\mathcal{E} \in \mathrm{RelEnv}(M, \Gamma)$ is \emph{closed-block definable} of
+polarity $b$ and rank $m$ (\leandecl{IsCBDef}{4259}) if
+$R(\mathcal{E}) \iff \mathrm{evB}(b, \mathcal{B}, B \mapsto \theta(B, \mathcal{E}))$
+for a positive-arity block list $\mathcal{B}$ of length $m$ and a closed
+$\theta \in \mathrm{NFO}(\mathcal{B} \triangleright \Gamma)$. A one-parameter
+property $P(\mathcal{E}, i)$ ($i \in M$) is \emph{parameter-block definable} of
+polarity $b$ and rank $m$ (\leandecl{IsPBDef}{3839}) if the same equivalence holds
+with a matrix $\theta(B, \mathcal{E}, v)$ whenever $v(0) = i$ (normalized so that
+variable $0$ is the sole free variable and never bound in $\theta$).
+
+For a block $\beta = [r_0, \dots, r_{s-1}]$, put
+$\mathrm{sk}(\beta) = [r_0 + 1, \dots, r_{s-1} + 1]$ (still positive-arity).
+Every $\widetilde{\mathcal{E}} \in \mathrm{RelEnv}(M, \mathrm{sk}(\beta))$ slices
+at $i \in M$ to $\widetilde{\mathcal{E}}|_i \in \mathrm{RelEnv}(M, \beta)$ via
+$(\widetilde{S}|_i)(\bar{x}) \iff \widetilde{S}(i, \bar{x})$, and any family
+$(F(i))_{i \in M}$ bundles to $\mathrm{bd}(F) \in \mathrm{RelEnv}(M, \mathrm{sk}(\beta))$
+with $\mathrm{bd}(F)|_i = F(i)$; syntactically, each atom $X_j(\bar{y})$ becomes
+$\widetilde{X}_j(x_0, \bar{y})$.
+
+\begin{theorem}[Rank-preserving implication merge;
+\leandecl{mergeImplBlocks}{4465}]\label{thm:merge}
+Let $m \in \N$ and $b \in \{\mathrm{true}, \mathrm{false}\}$, let $\Omega$ be a
+unary variable in $\Gamma$, and let $P(\mathcal{E}, i)$ and $Q(\mathcal{E}, i)$
+be parameter-block definable of polarity $b$ and rank $m + 1$. Then
+\[
+  R(\mathcal{E}) \equiv \forall i \in M,\;
+    \bigl(\Omega(i) \to (P(\mathcal{E}, i) \to Q(\mathcal{E}, i))\bigr)
+\]
+is closed-block definable of polarity $b$ and rank $m + 2$, with all relation
+arities positive.
+\end{theorem}
+
+\begin{proof}
+We induct on $m$, simultaneously for both polarities $b$.
+
+For $m = 0$ and $b = \mathrm{true}$, write
+$P(\mathcal{E}, i) \iff \exists E_P \in \mathrm{RelEnv}(M, \beta_P),\,
+\theta_P(E_P, \mathcal{E}, i)$ and
+$Q(\mathcal{E}, i) \iff \exists E_Q \in \mathrm{RelEnv}(M, \beta_Q),\,
+\theta_Q(E_Q, \mathcal{E}, i)$. Pulling $\exists E_Q$ and $\forall E_P$ out of
+the implication (using the empty-relation environment in $\mathrm{RelEnv}(M, \beta_Q)$
+as default when $i \notin \Omega$ or $\neg P(\mathcal{E}, i)$) and applying
+choice gives
+\begin{align*}
+  R(\mathcal{E}) \iff{} &
+    \exists S_Q \in \mathrm{RelEnv}(M, \mathrm{sk}(\beta_Q)),\;
+    \forall E_P \in \mathrm{RelEnv}(M, \beta_P), \\
+    &\quad \forall i \in \Omega,\;
+      \bigl(\theta_P(E_P, \mathcal{E}, i) \to
+        \theta_Q(S_Q|_i, \mathcal{E}, i)\bigr),
+\end{align*}
+with positive-arity prefix $[\mathrm{sk}(\beta_Q), \beta_P]$ of polarity
+$\mathrm{true}$ and length $2$. Dually, for $m = 0$ and $b = \mathrm{false}$,
+writing $P \iff \forall E_P\,\theta_P$ and $Q \iff \forall E_Q\,\theta_Q$ yields
+\begin{align*}
+  R(\mathcal{E}) \iff{} &
+    \forall E_Q \in \mathrm{RelEnv}(M, \beta_Q),\;
+    \exists S_P \in \mathrm{RelEnv}(M, \mathrm{sk}(\beta_P)), \\
+    &\quad \forall i \in \Omega,\;
+      \bigl(\theta_P(S_P|_i, \mathcal{E}, i) \to
+        \theta_Q(E_Q, \mathcal{E}, i)\bigr),
+\end{align*}
+with prefix $[\beta_Q, \mathrm{sk}(\beta_P)]$ of polarity $\mathrm{false}$ and
+length $2$.
+
+For the step $m \to m + 1$ with $b = \mathrm{true}$, write
+$P(\mathcal{E}, i) \iff \exists E_P\, P_1(E_P, \mathcal{E}, i)$ and
+$Q(\mathcal{E}, i) \iff \exists E_Q\, Q_1(E_Q, \mathcal{E}, i)$, where $P_1, Q_1$
+have polarity $\mathrm{false}$ and rank $m + 1$. Then
+\begin{align*}
+  R(\mathcal{E}) \iff{} &
+    \exists S_Q \in \mathrm{RelEnv}(M, \mathrm{sk}(\beta_Q)),\;
+    \forall E_P \in \mathrm{RelEnv}(M, \beta_P), \\
+    &\quad \forall i \in \Omega,\;
+      \bigl(P_1(E_P, \mathcal{E}, i) \to Q_1(S_Q|_i, \mathcal{E}, i)\bigr).
+\end{align*}
+By the induction hypothesis at $(m, \mathrm{false})$ over the extended base
+context $(\beta_P, \mathrm{sk}(\beta_Q), \Gamma)$, the inner bounded implication
+has a positive-arity definition of polarity $\mathrm{false}$ and rank $m + 2$
+with blocks $[\gamma_0, \gamma_1, \dots, \gamma_{m+1}]$ starting with a universal
+block $\gamma_0$. Merging $\forall E_P$ with $\forall E_{\gamma_0}$ gives
+$[\mathrm{sk}(\beta_Q), \beta_P \mathbin{+\mkern-6mu+} \gamma_0, \gamma_1, \dots,
+\gamma_{m+1}]$ of polarity $\mathrm{true}$ and length $m + 3$. The step
+$m \to m + 1$ with $b = \mathrm{false}$ is completely dual: peeling
+$\forall E_Q$ and Skolemizing $\exists S_P$, the induction hypothesis at
+$(m, \mathrm{true})$ gives $[\gamma_0, \dots, \gamma_{m+1}]$ starting with an
+existential block $\gamma_0$, and merging $\exists S_P$ with $\exists E_{\gamma_0}$
+produces $[\beta_Q, \mathrm{sk}(\beta_P) \mathbin{+\mkern-6mu+} \gamma_0,
+\gamma_1, \dots, \gamma_{m+1}]$ of polarity $\mathrm{false}$ and length $m + 3$.
+\end{proof}
+
+Closed-block definability also admits: (i)~conjunction at equal $(b, m)$ by
+levelwise block concatenation $[\beta_t \mathbin{+\mkern-6mu+} \gamma_t]_{t < m}$;
+(ii)~padding from $(\mathrm{false}, 1)$ to $(\mathrm{true}, m + 2)$ via dummy
+unary quantifiers; and (iii)~existential closure of a positive-arity base header
+$\Gamma$ into $\beta_0$, followed by De~Bruijn translation of the closed
+$\mathrm{NFO}$ matrix into a strict prenex positive-arity pure-equality
+$\Sigma^1_{m+2}$ sentence in $\mathrm{SO}_L([], 0)$ for every language $L$.
+
+\subsection{The reflection header and sentence $\Psi_{n+1}$}\label{subsec:psi}
+Fix the $12$-relation positive-arity header
+$\Gamma_{\mathrm{hdr}} = [1, 1, 2, 3, 2, 3, 3, 4, 3, 3, 4, 4]$, with components
+\[
+  \mathcal{E} = \bigl(\Omega^{(1)}, Z^{(1)}, \mathrm{Sc}^{(2)}, \mathrm{NP}^{(3)},
+    D^{(2)}, D_{\mathrm{inf}}^{(3)}, \mathrm{Gam}^{(3)}, \mathrm{Gam}_D^{(4)},
+    M_\pi^{(3)}, M_{\mathrm{idx}}^{(3)}, D_\pi^{(4)}, D_{\mathrm{idx}}^{(4)}\bigr).
+\]
+Writing $D_k(x)$ for $D(k, x)$ and $D_\cup(y)$ for $\exists k \in \Omega,\, D(k, y)$,
+let $\mathrm{RSpec}(\mathcal{E})$ (\leandecl{RSpec}{5039}) be the conjunction of:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $(\Omega, Z, \mathrm{Sc})$ is a standard model of $(\N, 0, \mathrm{succ})$:
+$Z = \{z_0\} \subseteq \Omega$, $\mathrm{Sc}$ is the graph of an injective map
+$\Omega \to \Omega$ omitting $z_0$, and every $\mathrm{Sc}$-inductive
+$I^{(1)} \subseteq M$ containing $Z$ contains $\Omega$;
+\item $\mathrm{NP}$ is the graph of a function $\Omega \times \Omega \to \Omega$
+satisfying the recursive clauses of $\mathrm{cPair}$ along $(Z, \mathrm{Sc})$;
+\item $D_k \subseteq D_{k'}$ whenever $\mathrm{Sc}(k, k')$, each
+$D_{\mathrm{inf}}(k, \cdot, \cdot)$ is the graph of an injective non-surjective
+map $D_k \to D_k$, and for every $H^{(2)} \subseteq M^2$ and $\mathrm{Sc}(k, k')$
+in $\Omega$, no single-valued relation on $D_k$ covers $D_{k'}$;
+\item $\mathrm{Gam}$ is the graph of an injection $M \hookrightarrow D_\cup^\Omega$
+that is surjective in the sense that every function graph
+$G^{(2)} : \Omega \to D_\cup$ equals $\mathrm{Gam}(x, \cdot, \cdot)$ for some
+$x \in M$;
+\item for every $k \in \Omega$, $\mathrm{Gam}_D(k, \cdot, \cdot, \cdot)$ is the
+graph of an injection $D_k \hookrightarrow D_k^\Omega$, and every function graph
+$G_D^{(2)} : \Omega \to D_k$ equals $\mathrm{Gam}_D(k, x, \cdot, \cdot)$ for some
+$x \in D_k$;
+\item $(M_\pi, M_{\mathrm{idx}})$ and each $(D_\pi(k, \cdot), D_{\mathrm{idx}}(k, \cdot))$
+are the graphs of pairing data on $M$ and $D_k$ (with second coordinate indexed
+by $\Omega$).
+\end{enumerate}
+Collecting $(I^{(1)}, H^{(2)}, G^{(2)}, G_D^{(2)})$ into the single universal
+block $[1, 2, 2, 2]$ makes $\mathrm{RSpec}(\mathcal{E})$ closed-block definable
+of polarity $\mathrm{false}$ and rank $1$, hence also of polarity $\mathrm{true}$
+and rank $n + 2$.
+
+Next, let $\mathcal{T}_n$ be the positive-arity block list of length $n + 1$ with
+$[1]$ in each of the first $n$ positions and $[1, 2]$ in the last position,
+binding $U_0, \dots, U_n$ and a binary relation $\mathrm{Sat}$. Using first-order
+numeral definitions over $(Z, \mathrm{Sc})$ and $\mathrm{NP}$ for $\mathrm{cPair}$,
+the predicates $\mathrm{RelTarski}_M(\mathcal{E}, U, \mathrm{Sat})$ and
+$\mathrm{RelTarski}_D(\mathcal{E}, k, U, \mathrm{Sat})$ expressing
+$\mathrm{IsTTable}_{n+1}$ on $M$ and on $D_k$ are pure-equality first-order. For
+a parameter $p \in M$, define $\mathrm{relTruth}_M(n, \mathcal{E}, p)$
+(\leandecl{relTruthM}{5582}) by applying $\mathrm{evB}(\mathrm{true}, \mathcal{T}_n, \cdot)$
+to
+\[
+  \begin{cases}
+    \mathrm{RelTarski}_M(\mathcal{E}, U, \mathrm{Sat}) \wedge
+      \forall k, e \in \Omega\,\forall s\,
+        (\mathrm{NP}(k, e, p) \to \mathrm{Sat}(e, s))
+      & \text{if $n$ is even}, \\
+    \mathrm{RelTarski}_M(\mathcal{E}, U, \mathrm{Sat}) \to
+      \forall k, e \in \Omega\,\forall s\,
+        (\mathrm{NP}(k, e, p) \to \mathrm{Sat}(e, s))
+      & \text{if $n$ is odd},
+  \end{cases}
+\]
+and define $\mathrm{relTruth}_D(n, \mathcal{E}, p)$ (\leandecl{relTruthD}{5595})
+analogously with
+$\forall k, e \in \Omega\,(\mathrm{NP}(k, e, p) \to
+\mathrm{RelTarski}_D(\mathcal{E}, k, U, \mathrm{Sat}))$ and $s \in D_k$. The last
+block $[1, 2]$ is existential for even $n$ and universal for odd $n$; in both
+parities, existence and uniqueness of $\mathrm{TTable}_{n+1}$ eliminate
+$\mathrm{Sat}$ (while subsets of $D_k$ extend by zero to $M$ and subsets of $M$
+restrict to $D_k$). Applying Theorem~\ref{thm:merge} to both implications of
+$\forall p \in \Omega\,(\mathrm{relTruth}_M(n, \mathcal{E}, p) \leftrightarrow
+\mathrm{relTruth}_D(n, \mathcal{E}, p))$, conjoining with the padded
+$\mathrm{RSpec}(\mathcal{E})$, and closing $\Gamma_{\mathrm{hdr}}$ existentially
+produces $\Psi_{n+1}$.
+
+\begin{theorem}[Characterization of $\Psi_{n+1}$;
+\leandecl{exists\_reflHdr\_iff}{6693}, \leandecl{exists\_psiBlocks}{6840}]\label{thm:psi}
+For every $n \in \N$ and every first-order language $L$, there exist a strict
+prenex positive-arity pure-equality $\Sigma^1_{n+2}$ sentence $\Psi_{n+1}$ over
+$L$ and a strict prenex positive-arity pure-equality $\Pi^1_{n+2}$ sentence
+$\chi_{n+1}$ equivalent to $\neg\Psi_{n+1}$ such that for every nonempty
+$L$-structure $M$, $M \models \Psi_{n+1}$ if and only if there exist cardinals
+$\kappa_0 < \kappa_1 < \cdots$ satisfying:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $\aleph_0 \le \kappa_k$ and $\kappa_k^{\aleph_0} = \kappa_k$ for all
+$k \in \N$;
+\item $|M| = (\sup_{k \in \N} \kappa_k)^{\aleph_0}$;
+\item there exist a pairing datum $P_M$ on $M$ and, for each $k \in \N$, a pairing
+datum $P_k$ on a set $E_k$ of cardinality $\kappa_k$ such that
+$\mathrm{PTh}_{n+1}(P_M) = \mathrm{PTh}_{n+1}(P_k)$ for all $k \in \N$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Suppose $\mathcal{E}$ witnesses $M \models \Psi_{n+1}$. By~(1), iterating
+$\mathrm{Sc}$ from $z_0$ gives a bijection $\iota : \N \xrightarrow{\sim} \Omega$,
+and diagonal induction with~(2) gives
+$\mathrm{NP}(\iota(a), \iota(b), c) \iff c = \iota(\mathrm{cPair}(a, b))$.
+Setting $D_k = \{x \in M : D(\iota(k), x)\}$ and $\kappa_k = |D_k|$, clause~(3)
+gives $D_k \subseteq D_{k+1}$, $\aleph_0 \le \kappa_k$, and
+$\kappa_k < \kappa_{k+1}$. Hence $D_\cup = \bigcup_{k \in \N} D_k$ satisfies
+$\sup_k \kappa_k \le |D_\cup| \le \sum_k \kappa_k \le \aleph_0 \cdot \sup_k \kappa_k
+= \sup_k \kappa_k$. Clauses~(4) and~(5) yield bijections
+$M \xrightarrow{\sim} D_\cup^\N$ and $D_k \xrightarrow{\sim} D_k^\N$, proving
+$|M| = (\sup_k \kappa_k)^{\aleph_0}$ and $\kappa_k^{\aleph_0} = \kappa_k$.
+Clause~(6) induces pairing data $P_M$ on $M$ and $P_k$ on $D_k$, and evaluating
+the merged equivalence at $p = \iota(\mathrm{cPair}(k, e))$ yields
+$e \in \mathrm{PTh}_{n+1}(P_M) \iff e \in \mathrm{PTh}_{n+1}(P_k)$ for all
+$k, e \in \N$.
+
+Conversely, given~(1)--(3), put $\lambda = \sup_k \kappa_k$. Since
+$\kappa_k \le \lambda \le \lambda^{\aleph_0} = |M|$, embedding the initial
+ordinals $\kappa_k.\mathrm{ord} \subseteq \lambda.\mathrm{ord}$ along an injection
+$\lambda.\mathrm{ord} \hookrightarrow M$ creates nested subsets
+$D_0 \subseteq D_1 \subseteq \cdots \subseteq M$ with $|D_k| = \kappa_k$ and
+$|\bigcup_k D_k| = \lambda$. Transporting each $P_k$ along a bijection
+$E_k \xrightarrow{\sim} D_k$ preserves $\mathrm{PTh}_{n+1}$, and interpreting
+$\mathcal{E}$ from an injection $\N \hookrightarrow M$, Dedekind shifts on $D_k$,
+and bijections $M \xrightarrow{\sim} (\bigcup_k D_k)^\N$ and
+$D_k \xrightarrow{\sim} D_k^\N$ satisfies $\mathrm{RSpec}(\mathcal{E})$ and both
+truth-equivalence directions, so $M \models \Psi_{n+1}$. Pulling negation through
+the prefix of $\Psi_{n+1}$ yields $\chi_{n+1} \in \Pi^1_{n+2}$.
+\end{proof}
+
+\section{Cofinality Stabilization and Main Hierarchy Separations}\label{sec:main}
+
+\subsection{Existence of the least reflection cardinal}\label{subsec:cof}
+Set $\fc = 2^{\aleph_0}$ and let $\Theta = \fc^+$ be its successor cardinal, with
+initial ordinal $\Omega_\Theta = \Theta.\mathrm{ord}$. By Cantor's theorem and
+the regularity of successor cardinals in $\mathrm{ZFC}$
+(Jech~\cite[Theorem~3.3 and Lemma~5.3]{Jech2003}), $\Theta$ is regular with
+$\aleph_0 < \fc < \Theta = \mathrm{cf}(\Omega_\Theta)$. Define the transfinite
+cardinal sequence $(\mu_\alpha)$ (\leandecl{muCard}{6860}) by ordinal recursion:
+\begin{equation}\label{eq:mu}
+  \mu_0 = 2^{\aleph_0}, \qquad
+  \mu_{\beta+1} = 2^{\mu_\beta}, \qquad
+  \mu_\lambda = \Bigl(\sup_{\beta < \lambda} \mu_\beta\Bigr)^{\aleph_0}
+  \quad (\text{$\lambda$ a limit ordinal}).
+\end{equation}
+
+\begin{lemma}[Monochromatic $\omega$-supremum;
+\leandecl{exists\_monochromatic\_omega\_sup}{6944}]\label{lem:mono}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item For all ordinals $\alpha < \alpha'$, one has $\aleph_0 \le \mu_\alpha$,
+$\mu_\alpha^{\aleph_0} = \mu_\alpha$, and $\mu_\alpha < \mu_{\alpha'}$.
+\item For every strictly increasing sequence $\alpha_0 < \alpha_1 < \cdots$
+with supremum $\delta = \sup_{k \in \N} \alpha_k$, one has
+$\mu_\delta = (\sup_{k \in \N} \mu_{\alpha_k})^{\aleph_0}$.
+\item For every coloring $F : \{\alpha : \alpha < \Omega_\Theta\} \to \cP(\N)$,
+there exists a strictly increasing sequence
+$\alpha_0 < \alpha_1 < \cdots < \Omega_\Theta$ such that
+$\delta = \sup_{k \in \N} \alpha_k < \Omega_\Theta$ and $F(\alpha_k) = F(\delta)$
+for all $k \in \N$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1)~Transfinite induction gives $\mu_\alpha \ge 2^{\aleph_0} > \aleph_0$. At
+$\alpha = 0$ and limit $\lambda$,
+$(\kappa^{\aleph_0})^{\aleph_0} = \kappa^{\aleph_0 \cdot \aleph_0} =
+\kappa^{\aleph_0}$ yields $\mu_\alpha^{\aleph_0} = \mu_\alpha$; at a successor
+$\beta + 1$, $\mu_\beta \ge \aleph_0$ gives
+$\mu_{\beta+1}^{\aleph_0} = 2^{\mu_\beta \cdot \aleph_0} = 2^{\mu_\beta} =
+\mu_{\beta+1}$. Strict monotonicity follows from
+$\mu_\beta < 2^{\mu_\beta} = \mu_{\beta+1}$ and, at limit $\lambda$, from
+$\mu_\beta < \mu_{\beta+1} \le \sup_{\gamma < \lambda} \mu_\gamma \le \mu_\lambda$
+for $\beta < \lambda$.
+
+(2)~Here $\delta$ is a limit ordinal and the $\alpha_k$ are cofinal in $\delta$,
+so $\sup_{\beta < \delta} \mu_\beta = \sup_k \mu_{\alpha_k}$ by~(1), and raising
+to $\aleph_0$ gives $\mu_\delta = (\sup_k \mu_{\alpha_k})^{\aleph_0}$.
+
+(3)~Call $T \in \cP(\N)$ \emph{cofinal} if for every $\xi < \Omega_\Theta$ there
+exists $\alpha$ with $\xi < \alpha < \Omega_\Theta$ and $F(\alpha) = T$, and
+\emph{bounded} otherwise. Choose an upper bound $\beta_T < \Omega_\Theta$ for the
+fiber of each bounded color $T$. Because $|\cP(\N)| = \fc < \mathrm{cf}(\Omega_\Theta)$,
+the supremum $\beta_* = \sup\{\beta_T : T \text{ bounded}\}$ satisfies
+$\beta_* < \Omega_\Theta$, and every $\alpha \in (\beta_*, \Omega_\Theta)$ has
+cofinal color; in particular, the set $\mathcal{U}$ of cofinal colors is nonempty
+(witnessed by $\beta_* + 1 < \Omega_\Theta$). Define
+$\xi_0 < \xi_1 < \cdots < \Omega_\Theta$ by $\xi_0 = \beta_* + 1$ and, given
+$\xi_m < \Omega_\Theta$, pick $\zeta_{m,T} \in (\xi_m, \Omega_\Theta)$ with
+$F(\zeta_{m,T}) = T$ for each $T \in \mathcal{U}$ and put
+\[
+  \xi_{m+1} = \sup_{T \in \mathcal{U}} (\zeta_{m,T} + 1) < \Omega_\Theta,
+\]
+again using $|\mathcal{U}| \le \fc < \mathrm{cf}(\Omega_\Theta)$. Then
+$\delta = \sup_{m \in \N} \xi_m$ satisfies $\beta_* < \xi_0 < \delta < \Omega_\Theta$
+since $\aleph_0 < \mathrm{cf}(\Omega_\Theta)$, so $T_* = F(\delta) \in \mathcal{U}$.
+Setting $\alpha_m = \zeta_{m,T_*}$, the sandwich $\xi_m < \alpha_m < \xi_{m+1}$
+implies $\alpha_0 < \alpha_1 < \cdots$ and $\sup_m \alpha_m = \delta$, while
+$F(\alpha_m) = T_* = F(\delta)$ for every $m \in \N$.
+\end{proof}
+
+\begin{proposition}[Least reflection witness;
+\leandecl{exists\_minimal\_refl\_witness}{7044}]\label{prop:min-witness}
+For every $n \in \N$, let $\mathcal{R}_n$ be the set-indexed class of cardinals
+$\mu$ (in universe~$0$) whose representative sets satisfy $\Psi_{n+1}$. Then
+$\mathcal{R}_n$ has a least element $\mu^*$, admitting cardinals
+$\kappa_0 < \kappa_1 < \cdots$ such that:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item $\aleph_0 \le \kappa_k$ and $\kappa_k^{\aleph_0} = \kappa_k$ for all
+$k \in \N$, and $\mu^* = (\sup_{k \in \N} \kappa_k)^{\aleph_0}$;
+\item $\mu^* \in \mathcal{R}_n$, while $\kappa_k \notin \mathcal{R}_n$ for every
+$k \in \N$;
+\item for every language $L$, set $M$ of size $\mu^*$ with $m_0 \in M$, index
+$k \in \N$, set $E$ of size $\kappa_k$ with $e_0 \in E$, and
+$\varphi \in \mathrm{Bool}(\mathrm{g}\Sigma^1_{n+1})$ over $L$, one has
+$M^{\rmpt}_{m_0} \models \varphi \iff E^{\rmpt}_{e_0} \models \varphi$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Pick a pairing datum $P_\alpha$ on a set of size $\mu_\alpha$ for each
+$\alpha < \Omega_\Theta$ and apply Lemma~\ref{lem:mono}(3) to
+$F(\alpha) = \mathrm{PTh}_{n+1}(P_\alpha)$. By Lemma~\ref{lem:mono}(1)--(2) and
+Theorem~\ref{thm:psi}, $\mu_\delta \in \mathcal{R}_n$. By well-ordering of
+cardinals, let $\mu^* = \min \mathcal{R}_n$ and extract $\kappa_0 < \kappa_1 < \cdots$
+and pairing data $P_{M^*}, P_k$ from Theorem~\ref{thm:psi}. Since
+$\kappa_k < \kappa_{k+1} \le \sup_j \kappa_j \le (\sup_j \kappa_j)^{\aleph_0} = \mu^*$,
+minimality of $\mu^*$ yields $\kappa_k \notin \mathcal{R}_n$, and~(3) follows
+from $\mathrm{PTh}_{n+1}(P_{M^*}) = \mathrm{PTh}_{n+1}(P_k)$,~\eqref{eq:pth-iff},
+Lemma~\ref{lem:pt-iso}(1), and Proposition~\ref{prop:pt-elim}.
+\end{proof}
+
+\subsection{Ultraproduct cardinality dichotomy and proofs of the main theorems}\label{subsec:main-proofs}
+
+\begin{lemma}[Cardinalities of fibered and unbounded ultraproducts;
+\leandecl{ultraproduct\_card\_of\_unbounded}{7118}]\label{lem:up-card}
+Let $(X_i)_{i \in \N}$ be nonempty types and let $u \in \beta\N$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+\item If $S \in u$ and $|X_i| = \kappa$ for all $i \in S$ with
+$\kappa^{\aleph_0} = \kappa$, then $|\prod_u X_i| = \kappa$.
+\item If $\kappa_0 < \kappa_1 < \cdots$ are infinite cardinals, $u$ is
+nonprincipal, $|X_i| \le \sup_k \kappa_k$ for all $i \in \N$, and
+$\{i \in \N : |X_i| \ge \kappa_k\} \in u$ for every $k \in \N$, then
+$|\prod_u X_i| = (\sup_{k \in \N} \kappa_k)^{\aleph_0}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1)~Transporting along bijections $X_i \xrightarrow{\sim} Y$ ($|Y| = \kappa$) for
+$i \in S$, constant sequences inject $Y \hookrightarrow \prod_u X_i$ and choice
+of representatives restricted to $S$ injects $\prod_u X_i \hookrightarrow Y^\N$,
+giving $\kappa \le |\prod_u X_i| \le \kappa^{\aleph_0} = \kappa$ (compare Frayne,
+Morel, and Scott~\cite{FrayneMorelScott1962}).
+
+(2)~Put $\lambda = \sup_k \kappa_k$. Injections $X_i \hookrightarrow Z$
+($|Z| = \lambda$) give $|\prod_u X_i| \le \lambda^{\aleph_0}$. For the reverse
+inequality, fix nested sets $E_0 \subseteq E_1 \subseteq \cdots$ with
+$|E_k| = \kappa_k$. Whenever some $s \le i$ satisfies $|X_i| \ge \kappa_s$, let
+$m(i) \le i$ be the largest such index and fix an injection
+$\theta_i : E_{m(i)}^{m(i)+1} \hookrightarrow X_i$ (using
+$\kappa_{m(i)}^{m(i)+1} = \kappa_{m(i)} \le |X_i|$). Map
+$f \in \prod_{t \in \N} E_t$ to $[g_f]_u \in \prod_u X_i$, where
+$g_f(i) = \theta_i(f(0), \dots, f(m(i)))$ when $m(i)$ exists (and a default
+point otherwise). If $[g_{f_1}]_u = [g_{f_2}]_u$, then for each $r \in \N$ any
+index $i$ in $\{i \ge r\} \cap \{|X_i| \ge \kappa_r\} \cap \{g_{f_1}(i) = g_{f_2}(i)\} \in u$
+satisfies $m(i) \ge r$ and hence $f_1(r) = f_2(r)$ by injectivity of $\theta_i$.
+Reindexing $\N \times \N \xrightarrow{\sim} \N$ via $\mathrm{cPair}$ with
+$\kappa_a \le \kappa_{\mathrm{cPair}(a,b)}$ (compare Jech~\cite[Chapter~5]{Jech2003})
+then gives
+\[
+  \lambda^{\aleph_0}
+  \le \Bigl(\prod_{a \in \N} \kappa_a\Bigr)^{\aleph_0}
+  = \prod_{a \in \N}\prod_{b \in \N} \kappa_a
+  \le \prod_{t \in \N} \kappa_t
+  = \Bigl|\prod_{t \in \N} E_t\Bigr|
+  \le \Bigl|\prod_u X_i\Bigr|,
+\]
+and antisymmetry yields $|\prod_u X_i| = \lambda^{\aleph_0}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} and Corollary~\ref{cor:mo}]
+The case $n = 0$ was proved in Section~\ref{sec:pt}. For $n = k + 1 \ge 1$, let
+$\mu^*$ and $\kappa_0 < \kappa_1 < \cdots$ come from
+Proposition~\ref{prop:min-witness} (at index $k$), let $B_i$ be a set of
+cardinality $\kappa_{\mathrm{cFst}(i)}$ equipped with $(B_i)^{\rmpt}_{b_i}$, and
+fix a set $M^*$ of cardinality $\mu^*$ with $(M^*)^{\rmpt}_{m^*}$. For every
+$u \in \beta\N$:
+\begin{itemize}[leftmargin=1.8em]
+\item if $u \notin W$, then $F_m \in u$ for some $m$, and
+Lemma~\ref{lem:up-card}(1) gives $|\prod_u B_i| = \kappa_m$;
+\item if $u \in W$, then $u$ is nonprincipal (Lemma~\ref{lem:fibers}) and
+$\N \setminus \bigcup_{m < r} F_m \subseteq \{i : |B_i| \ge \kappa_r\}$ lies in
+$u$ for all $r$, so Lemma~\ref{lem:up-card}(2) gives
+$|\prod_u B_i| = (\sup_r \kappa_r)^{\aleph_0} = \mu^*$.
+\end{itemize}
+By Lemma~\ref{lem:pt-iso}(2) and Proposition~\ref{prop:min-witness}(3), every
+$\varphi \in \mathrm{Bool}(\mathrm{g}\Sigma^1_{k+1})$ satisfies
+$\prod_u B_i \models \varphi \iff (M^*)^{\rmpt}_{m^*} \models \varphi$ for all
+$u \in \beta\N$, so $T_{\fB}(\varphi) \in \{\varnothing, \beta\N\}$ and
+$T^*_{\fB}(\varphi) \in \{\varnothing, \beta\N \setminus \N\}$ are both clopen.
+By Theorem~\ref{thm:psi} and Proposition~\ref{prop:min-witness}(2),
+$T_{\fB}(\Psi_{k+1}) = W$ and $T^*_{\fB}(\Psi_{k+1}) = W^*$ (closed, not open,
+not clopen by Lemma~\ref{lem:fibers}), while
+$T_{\fB}(\chi_{k+1}) = \beta\N \setminus W$ and
+$T^*_{\fB}(\chi_{k+1}) = (\beta\N \setminus \N) \setminus W^*$ (open, not closed,
+not clopen). Corollary~\ref{cor:mo} follows immediately at $L = L_\varnothing$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:prin-nonp}]
+At $n = 0$, take $A_i = \{0, \dots, i\}$ with $(A_i)^{\rmpt}_0$. Every
+$\varphi \in \mathrm{Bool}(\mathrm{g}\Sigma^1_0)$ is $\fL$-clopen by
+Theorem~\ref{thm:fo}, while $T_{\fA}(\psi_{\mathrm{inf}}) = \beta\N \setminus \N$
+is not clopen in $\beta\N$. For every $u \in \beta\N \setminus \N$, letting
+$\ell(i)$ be the largest integer with $2^{\ell(i)} \le i + 1$, the map
+$g \mapsto [i \mapsto \sum_{r < \ell(i)} g(r) 2^r]_u$ injects $\{0, 1\}^\N$ into
+$\prod_u A_i$ (compare Keisler~\cite{Keisler1967}), so
+$|\prod_u A_i| = 2^{\aleph_0}$ and $\prod_u A_i \cong \cP(\N)^{\rmpt}_\varnothing$
+is independent of $u$, making every full second-order sentence nonprincipally
+$\fL$-clopen.
+
+At $n = k + 1 \ge 1$, take $|A_i| = \kappa_i$ with $(A_i)^{\rmpt}_{a_i}$ using
+$\mu^*$ and $(\kappa_i)$ from Proposition~\ref{prop:min-witness}. Then
+$|\prod_{\mathrm{pure}(i)} A_j| = \kappa_i$, while Lemma~\ref{lem:up-card}(2)
+gives $|\prod_u A_i| = \mu^*$ for every $u \in \beta\N \setminus \N$. Thus every
+full second-order sentence has constant truth value on $\beta\N \setminus \N$,
+every $\varphi \in \mathrm{Bool}(\mathrm{g}\Sigma^1_{k+1})$ has constant truth
+value on all of $\beta\N$, and $T_{\fA}(\Psi_{k+1}) = \beta\N \setminus \N$ is
+not clopen in $\beta\N$.
+\end{proof}
+
+\section{The Factor-Cardinality Phase Transition}\label{sec:phase}
+
+\subsection{Countable witness at rank $1$}\label{subsec:rank1}
+
+\begin{proof}[Proof of Theorem~\ref{thm:countable-witness}]
+Equip each $A_i = \N$ with $\N^{\rmpt}_0$. Let
+$L_{\pi,U} = \{R_\pi^{(3)}, R_U^{(1)}\}$ be the countable language with one
+ternary and one unary relation symbol; any pairing datum $P$ and subset
+$V \subseteq M$ make $M$ an $L_{\pi,U}$-structure $\mathcal{M}_{P,V}$, every
+closed $\theta \in \mathrm{PForm}(1)$ translates to a first-order
+$L_{\pi,U}$-sentence $\widehat{\theta}$, and a single first-order sentence
+$\sigma_{\mathrm{bij}}$ asserts that $R_\pi$ is the graph of a bijection
+$M \times M \to M$. Fix $u \in \beta\N$ and $\varphi \in \mathrm{g}\Sigma^1_1$
+over $L_\varnothing$, and choose $\theta_\varphi \in \mathrm{PForm}(1)$ by
+Theorem~\ref{thm:compile} ($k = 0$, $b = \mathrm{true}$). If $\N \models \varphi$,
+witnessed by $\mathcal{N}_U = \mathcal{M}_{P_\N, U} \models
+\sigma_{\mathrm{bij}} \wedge \widehat{\theta_\varphi}$, then
+$\prod_u \mathcal{N}_U \models \sigma_{\mathrm{bij}} \wedge \widehat{\theta_\varphi}$
+by {\L}o\'s's theorem~\cite{Los1955}, furnishing a pairing datum and unary subset
+witnessing $\prod_u A_i \models \varphi$. Conversely, if
+$\prod_u A_i \models \varphi$, witnessed by
+$\mathcal{M}_{P,V} \models \sigma_{\mathrm{bij}} \wedge \widehat{\theta_\varphi}$
+on the infinite set $\prod_u A_i$, the downward L\"owenheim--Skolem theorem
+(Chang and Keisler~\cite[Theorem~2.1.1]{ChangKeisler1990}) yields a countably
+infinite elementary substructure $\mathcal{S} \preceq \mathcal{M}_{P,V}$ modeling
+$\sigma_{\mathrm{bij}} \wedge \widehat{\theta_\varphi}$, so $\mathcal{S} \models \varphi$
+and hence $\N \models \varphi$ via $\mathcal{S} \cong \N$. By
+Lemma~\ref{lem:pt-iso}(2) and Proposition~\ref{prop:pt-elim}, every
+$\varphi \in \mathrm{Bool}(\mathrm{g}\Sigma^1_1)$ over $L$ has constant truth
+value across $\beta\N$. Finally, $|\prod_{\mathrm{pure}(i)} A_j| = \aleph_0$
+whereas binary prefixes $g \mapsto [i \mapsto \sum_{r < i} g(r) 2^r]_u$ force
+$|\prod_u A_i| \ge 2^{\aleph_0} > \aleph_0$ for all $u \in \beta\N \setminus \N$,
+so $T_{\fA}(\psi_{\mathrm{unc}}) = \beta\N \setminus \N$ is closed and not open
+and its $\Pi^1_2$ negation $\chi_{\mathrm{unc}}$ has open non-closed truth set $\N$.
+\end{proof}
+
+\subsection{Bounded-finite second-order {\L}o\'s transfer and collapse}\label{subsec:collapse}
+Note that Theorems~\ref{thm:finite-collapse} and~\ref{thm:countable-collapse}
+impose no cardinality bound on $L$: the $L$-isomorphism type of $\prod_u A_i$
+need not stabilize even when $|A_i| = m$ is constant, but any single sentence
+$\varphi$ mentions only finitely many symbols of $L$.
+
+\begin{lemma}[Bounded-finite second-order {\L}o\'s lemma;
+\leandecl{bounded\_mem\_so\_los}{8219}]\label{lem:fin-los}
+Let $\fA = (A_i)_{i \in \N}$ be nonempty $L$-structures, $u \in \beta\N$, and
+$K \in \N$. If $S_K = \{i \in \N : A_i \text{ is finite and } |A_i| \le K\} \in u$,
+then $\prod_u A_i \models \varphi \iff \{i \in \N : A_i \models \varphi\} \in u$
+for every full second-order sentence $\varphi$ over $L$.
+\end{lemma}
+
+\begin{proof}
+Finite additivity of $u$ on $S_K = \bigsqcup_{m=1}^K \{i \in S_K : |A_i| = m\}$
+selects $1 \le m \le K$ with $S = \{i \in S_K : |A_i| = m\} \in u$. Fixing
+bijections $e_i : F \xrightarrow{\sim} A_i$ for $i \in S$ with
+$F = \{0, \dots, m - 1\}$, the map $e_u(a) = [i \mapsto e_i(a)]_u$ is a bijection
+$F \xrightarrow{\sim} \prod_u A_i$. Pulling back the $L$-structures of $A_i$ and
+$\prod_u A_i$ to $F$ produces structures $\mathcal{I}_i$ and $\mathcal{I}_u$ on
+the common finite carrier $F$. For each $k$-ary function or relation symbol
+occurring in $\varphi$ and each tuple $\bar{a} \in F^k$, agreement between
+$\mathcal{I}_i$ and $\mathcal{I}_u$ at $\bar{a}$ holds on a set in $u$; since
+$F^k$ is finite and $\varphi$ contains only finitely many symbols, the
+intersection $T \subseteq S$ of these agreement sets still lies in $u$. On the
+shared carrier $F$, agreement on the symbols of $\varphi$ forces
+$\mathcal{I}_i \models \varphi \iff \mathcal{I}_u \models \varphi$ for all
+$i \in T$, whence $\prod_u A_i \models \varphi \iff \{i : A_i \models \varphi\} \in u$.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:finite-collapse} and~\ref{thm:countable-collapse}]
+In both theorems $(3) \Rightarrow (4) \Rightarrow (1)$ are immediate, and
+$(2) \Rightarrow (3)$ holds by Lemma~\ref{lem:fin-los} for nonprincipal $u$ (as
+$S_K$ is cofinite) and by $\prod_{\mathrm{pure}(i)} A_j \cong A_i$ for principal
+$u$.
+
+For $(1) \Rightarrow (2)$ in Theorem~\ref{thm:finite-collapse}, if
+$U_K = \{i : |A_i| > K\}$ were infinite for every $K \in \N$, extending
+$\{U_K : K \in \N\}$ to an ultrafilter $u_0$ would give
+$u_0 \in T_{\fA}(\psi_{\mathrm{inf}})$; openness of $T_{\fA}(\psi_{\mathrm{inf}})$
+provides a nonempty $S \in u_0$ with $\widehat{S} \subseteq T_{\fA}(\psi_{\mathrm{inf}})$,
+and any $i \in S$ gives $\mathrm{pure}(i) \in T_{\fA}(\psi_{\mathrm{inf}})$,
+contradicting finiteness of $A_i$.
+
+For $(1) \Rightarrow (2)$ in Theorem~\ref{thm:countable-collapse}, both
+$\psi_{\mathrm{unc}} \in \Sigma^1_2$ and
+$\psi_{\mathrm{inf}} \in \Sigma^1_1 \subseteq \Sigma^1_2$ are $\fL$-clopen. First,
+$T_{\fA}(\psi_{\mathrm{unc}}) = \varnothing$, since any nonempty basic open set
+$\widehat{S} \subseteq T_{\fA}(\psi_{\mathrm{unc}})$ would contain $\mathrm{pure}(i)$
+for $i \in S$, contradicting countability of $A_i$. If
+$I_\infty = \{i : A_i \text{ is infinite}\}$ were infinite, any
+$u \in \beta\N \setminus \N$ with $I_\infty \in u$ would embed $\{0, 1\}^\N$ into
+$\prod_u A_i$ via injections $\eta_i : \N \hookrightarrow A_i$ and binary prefixes
+$\eta_i(\sum_{r < i} g(r) 2^r)$, giving $u \in T_{\fA}(\psi_{\mathrm{unc}})$, a
+contradiction. Thus $I_\infty$ is finite. Then if
+$V_K = \{i \notin I_\infty : |A_i| > K\}$ were infinite for every $K$, extending
+$\{V_K : K \in \N\}$ and the cofinite filter to an ultrafilter $u$ (with
+$\N \setminus I_\infty \in u$) would give $u \in T_{\fA}(\psi_{\mathrm{inf}})$,
+and choosing $S \in u$ with $\widehat{S} \subseteq T_{\fA}(\psi_{\mathrm{inf}})$
+and $i \in S \setminus I_\infty$ would force $A_i$ to be infinite, a contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cont-collapse}]
+Sufficiency is trivial. Conversely, assume $T^*_{\fA}(\psi_{\mathrm{inf}})$ is
+clopen in $\beta\N \setminus \N$. By compactness of the closed subspace
+$\beta\N \setminus \N \subseteq \beta\N$, covering $T^*_{\fA}(\psi_{\mathrm{inf}})$
+by finitely many basic open sets yields $S \subseteq \N$ with
+$T^*_{\fA}(\psi_{\mathrm{inf}}) = \{u \in \beta\N \setminus \N : S \in u\}$.
+
+On $\N \setminus S$, only finitely many $A_i$ are infinite and
+$\{i \in \N \setminus S : A_i \text{ finite},\, |A_i| > K\}$ is finite for some
+$K \in \N$ (otherwise a nonprincipal ultrafilter extending the offending family
+satisfies $S \notin u$ and $\prod_u A_i \models \psi_{\mathrm{inf}}$). Hence
+Lemma~\ref{lem:fin-los} gives second-order {\L}o\'s transfer at every
+$u \in \beta\N \setminus \N$ with $\N \setminus S \in u$.
+
+On $S$, for every $M \in \N$ the set
+$B_M = \{i \in S : A_i \text{ finite},\, |A_i| \le M\}$ is finite (otherwise a
+nonprincipal ultrafilter containing $B_M$ has $S \in u$ and
+$|\prod_u A_i| \le M$). For any $u \in \beta\N \setminus \N$ with $S \in u$,
+$|A_i| \le 2^{\aleph_0}$ gives
+$|\prod_u A_i| \le (2^{\aleph_0})^{\aleph_0} = 2^{\aleph_0}$. Setting $\ell(i) = i$
+if $A_i$ is infinite and $\max\{\ell : 2^\ell \le |A_i|\}$ if $A_i$ is finite, and
+choosing injections $\theta_i : \{0, \dots, 2^{\ell(i)} - 1\} \hookrightarrow A_i$
+for $i \in S$, the map $g \mapsto [i \mapsto \theta_i(\sum_{r < \ell(i)} g(r) 2^r)]_u$
+injects $\{0, 1\}^\N$ into $\prod_u A_i$ because every
+$i \in S \setminus (B_{2^{r+1}-1} \cup \{0, \dots, r\}) \in u$ has
+$\ell(i) \ge r + 1$ (compare Keisler~\cite{Keisler1967}). Thus
+$|\prod_u A_i| = 2^{\aleph_0}$ and $\prod_u A_i \cong \cP(\N)$ as
+$L_\varnothing$-structures whenever $S \in u$. For any full second-order sentence
+$\varphi$ over $L_\varnothing$, taking
+$T_\varphi = ((\N \setminus S) \cap \{i : A_i \models \varphi\}) \cup S'$ with
+$S' = S$ if $\cP(\N) \models \varphi$ and $S' = \varnothing$ otherwise gives
+$T^*_{\fA}(\varphi) = \widehat{T_\varphi} \cap (\beta\N \setminus \N)$, which is
+clopen in $\beta\N \setminus \N$.
+\end{proof}
+
+\begin{remark}\label{rem:sharp}
+By Proposition~\ref{prop:pt-elim}, Theorem~\ref{thm:cont-collapse} extends to all
+pointed-trivial sequences with $|A_i| \le 2^{\aleph_0}$ in any language $L$,
+explaining why the witnesses of Theorem~\ref{thm:main} necessarily satisfy
+$\kappa_0 > 2^{\aleph_0}$ for every $n \ge 1$ (with
+$\mu^* < \beth_{(2^{\aleph_0})^+}$ by Lemma~\ref{lem:mono}). Whether nontrivial
+first-order structure allows countable or continuum-sized factors to separate
+$\Sigma^1_n$ from $\Sigma^1_{n+1}$ on $\beta\N \setminus \N$ for $n \ge 1$ lies
+outside pure-equality cardinality invariants.
+\end{remark}
+
+\section{Formalization in Lean 4}\label{sec:lean}
+
+The full development of Sections~\ref{sec:prelim}--\ref{sec:phase} is formalized
+in \leanid{Mathoverflow496557.lean} (8,709 lines, namespace
+\leanid{Mathoverflow496557}) in Lean~4 against Mathlib using five imports:
+\begin{itemize}[leftmargin=1.8em]
+\item \leanid{Mathlib.ModelTheory.Ultraproducts} (first-order syntax,
+structures, ultraproducts, and {\L}o\'s's theorem);
+\item \leanid{Mathlib.SetTheory.Cardinal.Finite} (cardinal arithmetic and
+\leanid{Nat.card});
+\item \leanid{Mathlib.Topology.Compactification.StoneCech} (ultrafilters and the
+Stone--\v{C}ech topology on $\beta\N$);
+\item \leanid{Mathlib.ModelTheory.Skolem} (downward L\"owenheim--Skolem for
+Theorem~\ref{thm:countable-witness});
+\item \leanid{Mathlib.SetTheory.Cardinal.Regular} (regularity of
+$(2^{\aleph_0})^+$ for Lemma~\ref{lem:mono}).
+\end{itemize}
+Each exported theorem uses only the axioms \leanid{propext},
+\leanid{Classical.choice}, and \leanid{Quot.sound}, and passes standalone
+verification against \leanid{Challenge.lean}. Table~\ref{tab:lean} indexes the
+main public definitions and all eleven exported theorems in
+\leanid{Mathoverflow496557.lean}.
+
+\begin{table}[ht]
+\centering
+\caption{Exported declarations in \leanid{Mathoverflow496557.lean}.}\label{tab:lean}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.15in}>{\raggedright\arraybackslash}p{2.65in}>{\raggedright\arraybackslash}p{2.0in}@{}}
+\toprule
+Paper ref. & Declaration (line) & Summary \\
+\midrule
+Sec.~\ref{subsec:syntax} &
+  \leandecl{SOFormula}{46}, \leandecl{SOSentence}{59},
+  \leandecl{RelEnv}{84}, \leandecl{SOFormula.Realize}{95},
+  \leandecl{SOSentence.Realize}{109} &
+  Full second-order syntax and standard semantics \\
+\addlinespace[2pt]
+Sec.~\ref{subsec:syntax} &
+  \leandecl{SOFormula.IsFirstOrder}{114},
+  \leandecl{SOFormula.IsSigma1}{145}, \leandecl{SOFormula.IsPi1}{152},
+  \leandecl{SOFormula.IsGenSigma1}{184}, \leandecl{IsBoolGenSigma1}{189},
+  \leandecl{SOFormula.HasPosArities}{197},
+  \leandecl{SOFormula.IsPureEquality}{209} &
+  Strict prenex, generalized, Boolean, positive-arity, and pure-equality classes \\
+\addlinespace[2pt]
+Sec.~\ref{subsec:baseline} &
+  \leandecl{UltraproductTruthSet}{225}, \leandecl{IsLClopen}{231},
+  \leandecl{NonprincipalUltrafilter}{237},
+  \leandecl{NonprincipalTruthSet}{241},
+  \leandecl{IsLClopenNonprincipal}{247},
+  \leandecl{BinaryRelLanguage}{252} &
+  Stone--\v{C}ech truth sets and $\fL$-clopenness on $\beta\N$ and
+  $\beta\N \setminus \N$ \\
+\addlinespace[2pt]
+Thm.~\ref{thm:fo}, Props.~\ref{prop:subsingleton}--\ref{prop:wo} &
+  \leandecl{firstOrder\_isLClopen}{842},
+  \leandecl{subsingleton\_isLClopen}{962},
+  \leandecl{finiteLinearOrder\_wellOrder\_separation}{1783} &
+  First-order {\L}o\'s clopenness, subsingleton collapse, well-ordering \\
+\addlinespace[2pt]
+Thm.~\ref{thm:main} &
+  \leandecl{mathoverflow\_496557\_simultaneous\_every\_language}{7259} &
+  Uniform $\mathrm{Bool}(\mathrm{g}\Sigma^1_n)$ vs.\
+  $\Sigma^1_{n+1}, \Pi^1_{n+1}$ separation on $\beta\N$ and $\beta\N \setminus \N$ \\
+\addlinespace[2pt]
+Cor.~\ref{cor:mo} &
+  \leandecl{mathoverflow\_496557}{7492},
+  \leandecl{mathoverflow\_496557\_nonprincipal}{7506} &
+  Affirmative resolution of both questions of~\cite{Schweber2025} \\
+\addlinespace[2pt]
+Thm.~\ref{thm:prin-nonp} &
+  \leandecl{principal\_vs\_nonprincipal\_all\_levels}{7581} &
+  Separation of $\beta\N$ from $\beta\N \setminus \N$ at every level and language \\
+\addlinespace[2pt]
+Thm.~\ref{thm:countable-witness} &
+  \leandecl{countable\_witness\_rank\_one}{8084} &
+  Countable witness for $\mathrm{Bool}(\mathrm{g}\Sigma^1_1)$ vs.\
+  $\Sigma^1_2, \Pi^1_2$ on $\beta\N$ \\
+\addlinespace[2pt]
+Thms.~\ref{thm:finite-collapse}--\ref{thm:countable-collapse} &
+  \leandecl{finite\_factors\_collapse}{8424},
+  \leandecl{countable\_factors\_collapse}{8477} &
+  Four-way finite and countable collapse equivalences on $\beta\N$ \\
+\addlinespace[2pt]
+Thm.~\ref{thm:cont-collapse} &
+  \leandecl{continuum\_pure\_set\_collapse\_nonprincipal}{8548} &
+  Unconditional $\le 2^{\aleph_0}$ pure-set collapse on $\beta\N \setminus \N$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+
+\begin{thebibliography}{99}
+
+\bibitem{ChangKeisler1990}
+C.~C. Chang and H.~J. Keisler, \emph{Model Theory}, 3rd ed., Studies in Logic
+and the Foundations of Mathematics, vol.~73, North-Holland, Amsterdam, 1990.
+
+\bibitem{FrayneMorelScott1962}
+T.~Frayne, A.~C. Morel, and D.~S. Scott, \emph{Reduced direct products}, Fund.
+Math. \textbf{51} (1962), no.~3, 195--228, doi:10.4064/fm-51-3-195-228.
+
+\bibitem{Garland1974}
+S.~J. Garland, \emph{Second-order cardinal characterizability}, in
+\emph{Axiomatic Set Theory} (Proc. Sympos. Pure Math., vol.~13, part~II), Amer.
+Math. Soc., Providence, RI, 1974, pp.~127--146,
+doi:10.1090/pspum/013.2/0416919.
+
+\bibitem{HindmanStrauss2012}
+N.~Hindman and D.~Strauss, \emph{Algebra in the Stone--\v{C}ech
+Compactification: Theory and Applications}, 2nd rev. and ext. ed., De~Gruyter
+Textbook, Walter de~Gruyter, Berlin, 2012, doi:10.1515/9783110258356.
+
+\bibitem{HyttinenKangasVaananen2013}
+T.~Hyttinen, K.~Kangas, and J.~V\"a\"an\"anen, \emph{On second-order
+characterizability}, Logic J. IGPL \textbf{21} (2013), no.~5, 767--787,
+doi:10.1093/jigpal/jzs047.
+
+\bibitem{Jech2003}
+T.~Jech, \emph{Set Theory}, 3rd Millennium ed., rev. and exp., Springer
+Monographs in Mathematics, Springer-Verlag, Berlin, 2003,
+doi:10.1007/3-540-44761-X.
+
+\bibitem{Keisler1967}
+H.~J. Keisler, \emph{Ultraproducts of finite sets}, J. Symbolic Logic
+\textbf{32} (1967), no.~1, 47--57, doi:10.2307/2271241.
+
+\bibitem{Los1955}
+J.~{\L}o\'s, \emph{Quelques remarques, th\'eor\`emes et probl\`emes sur les
+classes d\'efinissables d'alg\`ebres}, in \emph{Mathematical Interpretation of
+Formal Systems}, Studies in Logic and the Foundations of Mathematics, vol.~16,
+North-Holland, Amsterdam, 1955, pp.~98--113,
+doi:10.1016/S0049-237X(09)70306-4.
+
+\bibitem{Sagi2002}
+G.~S\'agi, \emph{Ultraproducts and higher order formulas}, Math. Logic Quart.
+\textbf{48} (2002), no.~2, 261--275,
+doi:10.1002/\allowbreak 1521-3870(200202)48:2<261::\allowbreak AID-MALQ261>3.0.CO;2-F.
+
+\bibitem{Schweber2025}
+Noah Schweber, \emph{Which sets of sentences can be ``continuously'' decided in
+an ultraproduct?}, MathOverflow question~496557, asked June~22, 2025, edited
+August~21, 2025, \url{https://mathoverflow.net/questions/496557}.
+
+\bibitem{Shapiro1991}
+S.~Shapiro, \emph{Foundations without Foundationalism: A Case for Second-Order
+Logic}, Oxford Logic Guides, vol.~17, Clarendon Press, Oxford Univ. Press, New
+York, 1991, doi:10.1093/0198250290.001.0001.
+
+\bibitem{Tarski1935}
+A.~Tarski, \emph{Der Wahrheitsbegriff in den formalisierten Sprachen}, Studia
+Philos. \textbf{1} (1935), 261--405; English transl., \emph{The concept of truth
+in formalized languages}, in \emph{Logic, Semantics, Metamathematics}, Clarendon
+Press, Oxford, 1956, pp.~152--278.
+
+\bibitem{Vaananen2001}
+J.~V\"a\"an\"anen, \emph{Second-order logic and foundations of mathematics},
+Bull. Symbolic Logic \textbf{7} (2001), no.~4, 504--520, doi:10.2307/2687796.
+
+\end{thebibliography}
+
+\end{document}
